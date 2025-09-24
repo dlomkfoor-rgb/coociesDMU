@@ -1,0 +1,2864 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cookie Clicker - Проект DMU</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Press Start 2P', cursive;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #b15353;
+            min-height: 100vh;
+            padding: 10px;
+            overflow-x: hidden;
+            font-size: 12px;
+            position: relative;
+        }
+        
+        /* Живой фон с анимированными частицами */
+        .background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            overflow: hidden;
+        }
+        
+        .particle {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(248, 181, 0, 0.3);
+            animation: float 15s infinite linear;
+        }
+        
+        .cookie-particle {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: radial-gradient(circle, #f8b500 0%, #d4a55e 100%);
+            border-radius: 50%;
+            animation: floatCookie 20s infinite linear;
+            opacity: 0.5;
+        }
+        
+        @keyframes float {
+            0% {
+                transform: translateY(100vh) rotate(0deg);
+                opacity: 0;
+            }
+            10% {
+                opacity: 0.7;
+            }
+            90% {
+                opacity: 0.7;
+            }
+            100% {
+                transform: translateY(-100px) rotate(360deg);
+                opacity: 0;
+            }
+        }
+        
+        @keyframes floatCookie {
+            0% {
+                transform: translateY(100vh) translateX(0) rotate(0deg);
+                opacity: 0;
+            }
+            10% {
+                opacity: 0.6;
+            }
+            90% {
+                opacity: 0.6;
+            }
+            100% {
+                transform: translateY(-100px) translateX(100px) rotate(360deg);
+                opacity: 0;
+            }
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(248, 181, 0, 0.2);
+            animation: headerGlow 3s infinite alternate;
+        }
+        
+        @keyframes headerGlow {
+            0% {
+                box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            }
+            100% {
+                box-shadow: 0 4px 20px rgba(248, 181, 0, 0.3);
+            }
+        }
+        
+        h1 {
+            font-size: 1.8rem;
+            margin-bottom: 10px;
+            color: #f8b500;
+            text-shadow: 0 0 10px rgba(248, 181, 0, 0.5);
+            animation: textPulse 2s infinite alternate;
+        }
+        
+        @keyframes textPulse {
+            0% {
+                text-shadow: 0 0 10px rgba(248, 181, 0, 0.5);
+            }
+            100% {
+                text-shadow: 0 0 20px rgba(248, 181, 0, 0.8);
+            }
+        }
+        
+        .tabs {
+            display: flex;
+            margin-bottom: 15px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            overflow: hidden;
+            flex-wrap: wrap;
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(248, 181, 0, 0.2);
+        }
+        
+        .tab {
+            flex: 1;
+            min-width: 120px;
+            text-align: center;
+            padding: 12px 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 0.7rem;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .tab::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(248, 181, 0, 0.2), transparent);
+            transition: left 0.5s;
+        }
+        
+        .tab:hover::before {
+            left: 100%;
+        }
+        
+        .tab.active {
+            background: rgba(248, 181, 0, 0.2);
+            border-bottom: 3px solid #f8b500;
+        }
+        
+        .tab:hover {
+            background: rgba(248, 181, 0, 0.1);
+        }
+        
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 10px;
+            border-radius: 10px;
+            gap: 10px;
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(248, 181, 0, 0.2);
+        }
+        
+        .stat-item {
+            text-align: center;
+            min-width: 120px;
+            padding: 5px;
+            transition: transform 0.3s;
+        }
+        
+        .stat-item:hover {
+            transform: translateY(-3px);
+        }
+        
+        .stat-value {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #f8b500;
+            margin-top: 5px;
+            text-shadow: 0 0 5px rgba(248, 181, 0, 0.5);
+        }
+        
+        .clicker-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 20px;
+            position: relative;
+        }
+        
+        .cookie-container {
+            position: relative;
+            margin-bottom: 15px;
+        }
+        
+        .cookie {
+            width: 180px;
+            height: 180px;
+            background: radial-gradient(circle, #f8b500 0%, #d4a55e 30%, #b8860b 100%);
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 
+                0 0 30px rgba(212, 165, 94, 0.7),
+                0 10px 20px rgba(0, 0, 0, 0.3),
+                inset 0 -10px 20px rgba(0, 0, 0, 0.2);
+            transition: transform 0.1s, box-shadow 0.1s;
+            position: relative;
+            overflow: hidden;
+            touch-action: manipulation;
+            animation: cookieRotate 20s infinite linear;
+        }
+        
+        @keyframes cookieRotate {
+            0% {
+                transform: rotate(0deg);
+            }
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+        
+        .cookie:active {
+            transform: scale(0.92) rotate(5deg);
+            box-shadow: 
+                0 0 20px rgba(212, 165, 94, 0.5),
+                0 5px 10px rgba(0, 0, 0, 0.3),
+                inset 0 -5px 10px rgba(0, 0, 0, 0.2);
+        }
+        
+        .cookie::before {
+            content: "";
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.4) 0%, transparent 50%);
+            border-radius: 50%;
+        }
+        
+        .cookie-chips {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background: #5d4037;
+            border-radius: 50%;
+            box-shadow: inset 0 -2px 3px rgba(0, 0, 0, 0.5);
+            animation: chipPulse 2s infinite alternate;
+        }
+        
+        @keyframes chipPulse {
+            0% {
+                transform: scale(1);
+            }
+            100% {
+                transform: scale(1.1);
+            }
+        }
+        
+        .chip-1 { top: 30%; left: 30%; animation-delay: 0s; }
+        .chip-2 { top: 60%; left: 20%; animation-delay: 0.2s; }
+        .chip-3 { top: 40%; left: 70%; animation-delay: 0.4s; }
+        .chip-4 { top: 70%; left: 60%; animation-delay: 0.6s; }
+        .chip-5 { top: 50%; left: 50%; animation-delay: 0.8s; }
+        .chip-6 { top: 20%; left: 50%; animation-delay: 1s; }
+        .chip-7 { top: 50%; left: 20%; animation-delay: 1.2s; }
+        .chip-8 { top: 80%; left: 40%; animation-delay: 1.4s; }
+        .chip-9 { top: 40%; left: 40%; animation-delay: 1.6s; }
+        
+        .cookie-glow {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            box-shadow: 0 0 30px rgba(248, 181, 0, 0.5);
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+            animation: glowPulse 2s infinite alternate;
+        }
+        
+        @keyframes glowPulse {
+            0% {
+                box-shadow: 0 0 20px rgba(248, 181, 0, 0.5);
+            }
+            100% {
+                box-shadow: 0 0 40px rgba(248, 181, 0, 0.8);
+            }
+        }
+        
+        .cookie:hover .cookie-glow {
+            opacity: 1;
+        }
+        
+        .click-info {
+            font-size: 0.9rem;
+            margin-top: 10px;
+            text-align: center;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 8px 15px;
+            border-radius: 20px;
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(248, 181, 0, 0.2);
+        }
+        
+        .click-animation {
+            position: fixed;
+            pointer-events: none;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #f8b500;
+            text-shadow: 0 0 5px rgba(0, 0, 0, 0.8);
+            z-index: 10;
+            animation: floatUp 1s ease-out forwards;
+        }
+        
+        @keyframes floatUp {
+            0% {
+                transform: translateY(0) scale(1);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-50px) scale(0.5);
+                opacity: 0;
+            }
+        }
+        
+        .shop {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .shop-category {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            padding: 12px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(248, 181, 0, 0.2);
+            transition: transform 0.3s;
+        }
+        
+        .shop-category:hover {
+            transform: translateY(-5px);
+        }
+        
+        .category-title {
+            font-size: 1rem;
+            margin-bottom: 10px;
+            color: #f8b500;
+            border-bottom: 1px solid rgba(248, 181, 0, 0.3);
+            padding-bottom: 5px;
+            text-shadow: 0 0 5px rgba(248, 181, 0, 0.5);
+        }
+        
+        .upgrade-item {
+            display: flex;
+            flex-direction: column;
+            padding: 8px;
+            margin-bottom: 8px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 5px;
+            transition: all 0.3s;
+            border: 1px solid transparent;
+        }
+        
+        .upgrade-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(248, 181, 0, 0.3);
+            transform: translateX(5px);
+        }
+        
+        .upgrade-info {
+            flex-grow: 1;
+            margin-bottom: 8px;
+        }
+        
+        .upgrade-name {
+            font-weight: bold;
+            margin-bottom: 5px;
+            font-size: 0.8rem;
+            color: #f8b500;
+        }
+        
+        .upgrade-description {
+            font-size: 0.7rem;
+            color: #ccc;
+            line-height: 1.3;
+        }
+        
+        .upgrade-cost {
+            font-weight: bold;
+            color: #f8b500;
+            margin-bottom: 8px;
+            font-size: 0.8rem;
+            text-shadow: 0 0 3px rgba(248, 181, 0, 0.5);
+        }
+        
+        .buy-btn {
+            background: linear-gradient(135deg, #f8b500 0%, #d4a55e 100%);
+            color: #1a1a2e;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+            font-size: 0.7rem;
+            align-self: flex-end;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .buy-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            transition: left 0.5s;
+        }
+        
+        .buy-btn:hover::before {
+            left: 100%;
+        }
+        
+        .buy-btn:hover {
+            background: linear-gradient(135deg, #ffc107 0%, #e6b05c 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 10px rgba(248, 181, 0, 0.3);
+        }
+        
+        .buy-btn:active {
+            transform: translateY(0);
+        }
+        
+        .buy-btn:disabled {
+            background: #555;
+            color: #999;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .buy-btn:disabled::before {
+            display: none;
+        }
+        
+        .prestige-section {
+            text-align: center;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            margin-top: 20px;
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(248, 181, 0, 0.2);
+        }
+        
+        .prestige-btn {
+            background: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: bold;
+            transition: all 0.3s;
+            margin-top: 10px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .prestige-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            transition: left 0.5s;
+        }
+        
+        .prestige-btn:hover::before {
+            left: 100%;
+        }
+        
+        .prestige-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(255, 65, 108, 0.4);
+        }
+        
+        .prestige-btn:active {
+            transform: translateY(0);
+        }
+        
+        .prestige-btn:disabled {
+            background: #555;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .prestige-btn:disabled::before {
+            display: none;
+        }
+        
+        .prestige-levels {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .prestige-level {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 10px;
+            text-align: center;
+            border: 2px solid rgba(248, 181, 0, 0.3);
+            transition: all 0.3s;
+            font-size: 0.7rem;
+        }
+        
+        .prestige-level:hover {
+            transform: translateY(-3px);
+        }
+        
+        .prestige-level.unlocked {
+            border-color: #f8b500;
+            box-shadow: 0 0 10px rgba(248, 181, 0, 0.5);
+        }
+        
+        .prestige-level.active {
+            border-color: #ff416c;
+            box-shadow: 0 0 15px rgba(255, 65, 108, 0.7);
+            transform: scale(1.05);
+            animation: prestigePulse 2s infinite alternate;
+        }
+        
+        @keyframes prestigePulse {
+            0% {
+                box-shadow: 0 0 10px rgba(255, 65, 108, 0.7);
+            }
+            100% {
+                box-shadow: 0 0 20px rgba(255, 65, 108, 0.9);
+            }
+        }
+        
+        .prestige-level-title {
+            font-size: 0.8rem;
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: #f8b500;
+        }
+        
+        .prestige-level.unlocked .prestige-level-title {
+            color: #ffd700;
+        }
+        
+        .prestige-level.active .prestige-level-title {
+            color: #ff416c;
+        }
+        
+        .prestige-level-cost {
+            font-size: 0.7rem;
+            margin-bottom: 8px;
+        }
+        
+        .prestige-level-bonus {
+            font-size: 0.6rem;
+            color: #ccc;
+        }
+        
+        .golden-cookie {
+            position: fixed;
+            width: 60px;
+            height: 60px;
+            background: radial-gradient(circle, #ffd700 0%, #ffa500 100%);
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.8);
+            animation: float 3s infinite ease-in-out, goldenGlow 2s infinite alternate;
+            z-index: 100;
+            transition: transform 0.3s;
+            touch-action: manipulation;
+        }
+        
+        @keyframes goldenGlow {
+            0% {
+                box-shadow: 0 0 20px rgba(255, 215, 0, 0.8);
+            }
+            100% {
+                box-shadow: 0 0 30px rgba(255, 215, 0, 1);
+            }
+        }
+        
+        .golden-cookie:hover {
+            transform: scale(1.1);
+        }
+        
+        .notification {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            padding: 12px 15px;
+            background: rgba(0, 0, 0, 0.8);
+            border-left: 4px solid #f8b500;
+            border-radius: 5px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            z-index: 1000;
+            transform: translateX(120%);
+            transition: transform 0.4s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+            max-width: 280px;
+            font-size: 0.8rem;
+            backdrop-filter: blur(5px);
+        }
+        
+        .notification.show {
+            transform: translateX(0);
+        }
+        
+        .notification.critical {
+            border-left-color: #ff416c;
+            animation: pulse 0.5s;
+        }
+        
+        .critical {
+            color: #ff416c;
+            font-weight: bold;
+        }
+        
+        @keyframes pulse {
+            0% { transform: translateX(0) scale(1); }
+            50% { transform: translateX(0) scale(1.05); }
+            100% { transform: translateX(0) scale(1); }
+        }
+        
+        .mini-game-section {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+            text-align: center;
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(248, 181, 0, 0.2);
+        }
+        
+        .mini-game-title {
+            font-size: 1rem;
+            margin-bottom: 10px;
+            color: #f8b500;
+        }
+        
+        .mini-game-container {
+            position: relative;
+            height: 300px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 10px;
+            border: 2px solid rgba(248, 181, 0, 0.3);
+        }
+        
+        .mini-game-cookie {
+            position: absolute;
+            width: 35px;
+            height: 35px;
+            background: radial-gradient(circle, #ffd700 0%, #ffa500 100%);
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(255, 215, 0, 0.7);
+            transition: transform 0.2s;
+            touch-action: manipulation;
+            animation: miniGameFloat 3s infinite ease-in-out;
+        }
+        
+        @keyframes miniGameFloat {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-5px); }
+            100% { transform: translateY(0px); }
+        }
+        
+        .mini-game-cookie:hover {
+            transform: scale(1.1);
+        }
+        
+        .mini-game-btn {
+            background: #f8b500;
+            color: #1a1a2e;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s;
+            font-size: 0.8rem;
+        }
+        
+        .mini-game-btn:hover {
+            background: #ffc107;
+        }
+        
+        .mini-game-btn:disabled {
+            background: #555;
+            color: #999;
+            cursor: not-allowed;
+        }
+        
+        .achievements-section {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(248, 181, 0, 0.2);
+        }
+        
+        .achievements-title {
+            font-size: 1rem;
+            margin-bottom: 10px;
+            color: #f8b500;
+            border-bottom: 1px solid rgba(248, 181, 0, 0.3);
+            padding-bottom: 5px;
+        }
+        
+        .achievement-item {
+            padding: 8px;
+            margin-bottom: 8px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 5px;
+            border-left: 3px solid #f8b500;
+            display: flex;
+            align-items: center;
+            transition: all 0.3s;
+        }
+        
+        .achievement-item:hover {
+            transform: translateX(5px);
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        .achievement-item.completed {
+            border-left-color: #4caf50;
+            background: rgba(76, 175, 80, 0.1);
+        }
+        
+        .achievement-icon {
+            width: 35px;
+            height: 35px;
+            background: #f8b500;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 10px;
+            font-size: 1rem;
+            flex-shrink: 0;
+            animation: iconPulse 2s infinite alternate;
+        }
+        
+        @keyframes iconPulse {
+            0% {
+                transform: scale(1);
+            }
+            100% {
+                transform: scale(1.1);
+            }
+        }
+        
+        .achievement-item.completed .achievement-icon {
+            background: #4caf50;
+            animation: completedPulse 1s infinite alternate;
+        }
+        
+        @keyframes completedPulse {
+            0% {
+                box-shadow: 0 0 5px #4caf50;
+            }
+            100% {
+                box-shadow: 0 0 15px #4caf50;
+            }
+        }
+        
+        .achievement-info {
+            flex-grow: 1;
+        }
+        
+        .achievement-name {
+            font-weight: bold;
+            margin-bottom: 3px;
+            font-size: 0.8rem;
+        }
+        
+        .achievement-description {
+            font-size: 0.7rem;
+            color: #ccc;
+            margin-bottom: 3px;
+            line-height: 1.3;
+        }
+        
+        .achievement-progress {
+            height: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            margin-bottom: 3px;
+            overflow: hidden;
+        }
+        
+        .achievement-progress-bar {
+            height: 100%;
+            background: #f8b500;
+            border-radius: 3px;
+            transition: width 0.3s;
+        }
+        
+        .achievement-item.completed .achievement-progress-bar {
+            background: #4caf50;
+        }
+        
+        .achievement-reward {
+            font-size: 0.7rem;
+            color: #f8b500;
+        }
+        
+        .achievement-item.completed .achievement-reward {
+            color: #4caf50;
+        }
+        
+        /* Новые анимации и стили */
+        .cookie-crumbs {
+            position: absolute;
+            width: 5px;
+            height: 5px;
+            background: #f8b500;
+            border-radius: 50%;
+            pointer-events: none;
+            opacity: 0;
+        }
+        
+        @keyframes crumbFall {
+            0% {
+                transform: translateY(0) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(100px) rotate(360deg);
+                opacity: 0;
+            }
+        }
+        
+        .cookie-power-up {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            background: radial-gradient(circle, #ff416c 0%, #ff4b2b 100%);
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 15px rgba(255, 65, 108, 0.8);
+            animation: powerUpFloat 4s infinite ease-in-out;
+            z-index: 90;
+            transition: transform 0.3s;
+        }
+        
+        @keyframes powerUpFloat {
+            0% { transform: translateY(0px) scale(1); }
+            50% { transform: translateY(-10px) scale(1.1); }
+            100% { transform: translateY(0px) scale(1); }
+        }
+        
+        .cookie-power-up:hover {
+            transform: scale(1.2);
+        }
+        
+        .combo-meter {
+            position: fixed;
+            top: 100px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px;
+            border-radius: 10px;
+            text-align: center;
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(248, 181, 0, 0.3);
+            z-index: 50;
+            display: none;
+        }
+        
+        .combo-title {
+            font-size: 0.8rem;
+            margin-bottom: 5px;
+            color: #f8b500;
+        }
+        
+        .combo-count {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #ff416c;
+            text-shadow: 0 0 5px rgba(255, 65, 108, 0.8);
+        }
+        
+        .combo-timer {
+            height: 5px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 3px;
+            margin-top: 5px;
+            overflow: hidden;
+        }
+        
+        .combo-timer-bar {
+            height: 100%;
+            background: #ff416c;
+            border-radius: 3px;
+            transition: width 0.1s;
+        }
+        
+        .seasonal-event {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.9);
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            z-index: 200;
+            backdrop-filter: blur(10px);
+            border: 3px solid #f8b500;
+            display: none;
+            max-width: 90%;
+            width: 400px;
+        }
+        
+        .event-title {
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+            color: #f8b500;
+            text-shadow: 0 0 10px rgba(248, 181, 0, 0.5);
+        }
+        
+        .event-description {
+            font-size: 0.8rem;
+            margin-bottom: 15px;
+            line-height: 1.4;
+        }
+        
+        .event-reward {
+            font-size: 0.9rem;
+            margin-bottom: 15px;
+            color: #4caf50;
+        }
+        
+        .event-btn {
+            background: #f8b500;
+            color: #1a1a2e;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+        
+        .event-btn:hover {
+            background: #ffc107;
+        }
+        
+        /* Улучшения для мобильных устройств */
+        @media (min-width: 768px) {
+            body {
+                font-size: 14px;
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 2.5rem;
+            }
+            
+            .tab {
+                font-size: 0.9rem;
+                padding: 15px;
+            }
+            
+            .stat-value {
+                font-size: 1.5rem;
+            }
+            
+            .cookie {
+                width: 220px;
+                height: 220px;
+            }
+            
+            .click-animation {
+                font-size: 1.8rem;
+            }
+            
+            .shop {
+                grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+                gap: 25px;
+            }
+            
+            .upgrade-item {
+                flex-direction: row;
+                align-items: center;
+            }
+            
+            .upgrade-info {
+                margin-bottom: 0;
+            }
+            
+            .upgrade-cost {
+                margin-bottom: 0;
+                margin-left: 10px;
+            }
+            
+            .buy-btn {
+                align-self: center;
+            }
+            
+            .prestige-level {
+                font-size: 0.8rem;
+            }
+            
+            .notification {
+                top: 20px;
+                right: 20px;
+                padding: 15px 20px;
+                max-width: 300px;
+                font-size: 0.9rem;
+            }
+            
+            .mini-game-container {
+                height: 400px;
+            }
+            
+            .achievement-name {
+                font-size: 0.9rem;
+            }
+            
+            .achievement-description {
+                font-size: 0.8rem;
+            }
+        }
+        
+        @media (min-width: 1024px) {
+            .tabs {
+                flex-wrap: nowrap;
+            }
+            
+            .tab {
+                min-width: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="background" id="background"></div>
+    
+    <div class="container">
+        <header>
+            <h1>Cookie Clicker - Проект DMU </h1>
+            <p>Кликайте по печеньке давона, покупайте улучшения и достигайте новых высот благодаря даавону!</p>
+        </header>
+        
+        <div class="tabs">
+            <div class="tab active" data-tab="main">Основная игра</div>
+            <div class="tab" data-tab="mini-game">Мини-игра ПОЙМАЙ ДАВОНА</div>
+            <div class="tab" data-tab="achievements">Достижения давона</div>
+        </div>
+        
+        <div class="tab-content active" id="main-tab">
+            <div class="stats">
+                <div class="stat-item">
+                    <div>Печенье</div>
+                    <div class="stat-value" id="cookies">0</div>
+                </div>
+                <div class="stat-item">
+                    <div>Печенье в секунду</div>
+                    <div class="stat-value" id="cps">0</div>
+                </div>
+                <div class="stat-item">
+                    <div>Очки престижа</div>
+                    <div class="stat-value" id="prestige-points">0</div>
+                </div>
+                <div class="stat-item">
+                    <div>Множитель</div>
+                    <div class="stat-value" id="multiplier">1x</div>
+                </div>
+                <div class="stat-item">
+                    <div>Уровень престижа</div>
+                    <div class="stat-value" id="prestige-level">0</div>
+                </div>
+            </div>
+            
+            <div class="clicker-section">
+                <div class="cookie-container">
+                    <div class="cookie" id="cookie">
+                        <div class="cookie-chips chip-1"></div>
+                        <div class="cookie-chips chip-2"></div>
+                        <div class="cookie-chips chip-3"></div>
+                        <div class="cookie-chips chip-4"></div>
+                        <div class="cookie-chips chip-5"></div>
+                        <div class="cookie-chips chip-6"></div>
+                        <div class="cookie-chips chip-7"></div>
+                        <div class="cookie-chips chip-8"></div>
+                        <div class="cookie-chips chip-9"></div>
+                        <div class="cookie-glow"></div>
+                    </div>
+                </div>
+                <div class="click-info">
+                    Кликов: <span id="click-count">0</span> | 
+                    За клик: <span id="cookies-per-click">1</span> печенья |
+                    Комбо: <span id="combo-count">0</span>x
+                </div>
+            </div>
+            
+            <div class="shop">
+                <div class="shop-category">
+                    <div class="category-title">Автокликеры</div>
+                    <div id="autoclickers-list">
+                        <!-- Автокликеры будут добавлены через JS -->
+                    </div>
+                </div>
+                
+                <div class="shop-category">
+                    <div class="category-title">Улучшения кликов</div>
+                    <div id="click-upgrades-list">
+                        <!-- Улучшения кликов будут добавлены через JS -->
+                    </div>
+                </div>
+                
+                <div class="shop-category">
+                    <div class="category-title">Улучшения производства</div>
+                    <div id="production-upgrades-list">
+                        <!-- Улучшения производства будут добавлены через JS -->
+                    </div>
+                </div>
+            </div>
+            
+            <div class="prestige-section">
+                <h2>Система престижа</h2>
+                <p>Перезапустите игру, чтобы получить очки престижа и постоянные бонусы!</p>
+                <p>Вы получите: <span id="prestige-gain">0</span> очков престижа</p>
+                <button class="prestige-btn" id="prestige-btn" disabled>Перезапуск (Престиж)</button>
+                
+                <div class="prestige-levels" id="prestige-levels">
+                    <!-- Уровни престижа будут добавлены через JS -->
+                </div>
+            </div>
+        </div>
+        
+        <div class="tab-content" id="mini-game-tab">
+            <div class="mini-game-section">
+                <div class="mini-game-title">Мини-игра: Ловля золотых печений</div>
+                <div class="mini-game-container" id="mini-game-container">
+                    <!-- Золотые печенья будут появляться здесь -->
+                </div>
+                <button class="mini-game-btn" id="mini-game-btn">Запустить мини-игру (50 печений)</button>
+                <div id="mini-game-timer" style="margin-top: 10px;">Время: 0с</div>
+                <div id="mini-game-score" style="margin-top: 5px;">Поймано: 0</div>
+                <div id="mini-game-highscore" style="margin-top: 5px;">Рекорд: 0</div>
+            </div>
+        </div>
+        
+        <div class="tab-content" id="achievements-tab">
+            <div class="achievements-section">
+                <div class="achievements-title">Достижения</div>
+                <div id="achievements-list">
+                    <!-- Достижения будут добавлены через JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="combo-meter" id="combo-meter">
+        <div class="combo-title">КОМБО</div>
+        <div class="combo-count" id="combo-count-display">1x</div>
+        <div class="combo-timer">
+            <div class="combo-timer-bar" id="combo-timer-bar"></div>
+        </div>
+    </div>
+    
+    <div class="seasonal-event" id="seasonal-event">
+        <div class="event-title" id="event-title">Сезонное событие!</div>
+        <div class="event-description" id="event-description">Описание события</div>
+        <div class="event-reward" id="event-reward">Награда: </div>
+        <button class="event-btn" id="event-btn">Получить награду</button>
+    </div>
+    
+    <div class="notification" id="notification">
+        <div id="notification-text"></div>
+    </div>
+
+    <script>
+        // Основные переменные игры
+        let cookies = 0;
+        let cookiesPerClick = 1;
+        let clickCount = 0;
+        let cookiesPerSecond = 0;
+        let prestigePoints = 0;
+        let multiplier = 1;
+        let prestigeLevel = 0;
+        
+        // Новые переменные для улучшений
+        let comboCount = 0;
+        let comboMultiplier = 1;
+        let comboTimeLeft = 0;
+        let comboMaxTime = 3; // секунды для комбо
+        let seasonalEventActive = false;
+        let powerUpsActive = [];
+        
+        // Мини-игра
+        let miniGameActive = false;
+        let miniGameTimer = 0;
+        let miniGameScore = 0;
+        let miniGameHighScore = 0;
+        let miniGameInterval;
+        let miniGameCookies = [];
+        
+        // Достижения
+        const achievements = [
+            { 
+                id: 1, 
+                name: "Первые шаги с давом", 
+                description: "Сделайте 10 кликов", 
+                type: "clicks", 
+                target: 10, 
+                progress: 0, 
+                completed: false, 
+                reward: 10,
+                rewardType: "cookies",
+                icon: "👣"
+            },
+            { 
+                id: 2, 
+                name: "Новичок пекарь дав", 
+                description: "Сделайте 100 кликов", 
+                type: "clicks", 
+                target: 100, 
+                progress: 0, 
+                completed: false, 
+                reward: 50,
+                rewardType: "cookies",
+                icon: "🍪"
+            },
+            { 
+                id: 3, 
+                name: "Увлеченный йупи-йоу кликер", 
+                description: "Сделайте 1,000 кликов", 
+                type: "clicks", 
+                target: 1000, 
+                progress: 0, 
+                completed: false, 
+                reward: 200,
+                rewardType: "cookies",
+                icon: "👆"
+            },
+            { 
+                id: 4, 
+                name: "Мега мастер кликов", 
+                description: "Сделайте 10,000 кликов", 
+                type: "clicks", 
+                target: 10000, 
+                progress: 0, 
+                completed: false, 
+                reward: 1000,
+                rewardType: "cookies",
+                icon: "💪"
+            },
+            { 
+                id: 5, 
+                name: "Легенда йупи-йоу кликов", 
+                description: "Сделайте 100,000 кликов", 
+                type: "clicks", 
+                target: 100000, 
+                progress: 0, 
+                completed: false, 
+                reward: 5000,
+                rewardType: "cookies",
+                icon: "🌟"
+            },
+            { 
+                id: 6, 
+                name: "йоy, йоу, йоу, это я придумал йоу...", 
+                description: "Соберите 100 печений", 
+                type: "cookies", 
+                target: 100, 
+                progress: 0, 
+                completed: false, 
+                reward: 20,
+                rewardType: "cookies",
+                icon: "💰"
+            },
+            { 
+                id: 7, 
+                name: "Печеньевод йупи-йоу", 
+                description: "Соберите 1,000 печений", 
+                type: "cookies", 
+                target: 1000, 
+                progress: 0, 
+                completed: false, 
+                reward: 100,
+                rewardType: "cookies",
+                icon: "🏆"
+            },
+            { 
+                id: 8, 
+                name: "Печенье-магнат йупи-йоу", 
+                description: "Соберите 1,000,000 печений", 
+                type: "cookies", 
+                target: 1000000, 
+                progress: 0, 
+                completed: false, 
+                reward: 10000,
+                rewardType: "cookies",
+                icon: "👑"
+            },
+            { 
+                id: 9, 
+                name: "Печенье-император йупи-йоу", 
+                description: "Соберите 1,000,000,000 печений", 
+                type: "cookies", 
+                target: 1000000000, 
+                progress: 0, 
+                completed: false, 
+                reward: 100000,
+                rewardType: "cookies",
+                icon: "🫅"
+            },
+            { 
+                id: 10, 
+                name: "Первый йупи-йоу автокликер", 
+                description: "Купите первый автокликер", 
+                type: "autoclicker", 
+                target: 1, 
+                progress: 0, 
+                completed: false, 
+                reward: 50,
+                rewardType: "cookies",
+                icon: "⏱️"
+            },
+            { 
+                id: 11, 
+                name: "Автоматизация", 
+                description: "Купите 10 автокликеров", 
+                type: "autoclickers", 
+                target: 10, 
+                progress: 0, 
+                completed: false, 
+                reward: 200,
+                rewardType: "cookies",
+                icon: "🏭"
+            },
+            { 
+                id: 12, 
+                name: "Фабрика йупи-йоу печений", 
+                description: "Купите 100 автокликеров", 
+                type: "autoclickers", 
+                target: 100, 
+                progress: 0, 
+                completed: false, 
+                reward: 1000,
+                rewardType: "cookies",
+                icon: "🏢"
+            },
+            { 
+                id: 13, 
+                name: "Первое йупи-йоу улучшение", 
+                description: "Купите любое улучшение", 
+                type: "upgrades", 
+                target: 1, 
+                progress: 0, 
+                completed: false, 
+                reward: 25,
+                rewardType: "cookies",
+                icon: "🔧"
+            },
+            { 
+                id: 14, 
+                name: "Улучшатель", 
+                description: "Купите 5 улучшений", 
+                type: "upgrades", 
+                target: 5, 
+                progress: 0, 
+                completed: false, 
+                reward: 2,
+                rewardType: "multiplier",
+                icon: "⚙️"
+            },
+            { 
+                id: 15, 
+                name: "Мастер йупи-йоу улучшений", 
+                description: "Купите все улучшения", 
+                type: "allUpgrades", 
+                target: 7, 
+                progress: 0, 
+                completed: false, 
+                reward: 5,
+                rewardType: "multiplier",
+                icon: "🎯"
+            },
+            { 
+                id: 16, 
+                name: "Золотой йупи-йоу охотник", 
+                description: "Поймайте 10 золотых печений", 
+                type: "goldenCookies", 
+                target: 10, 
+                progress: 0, 
+                completed: false, 
+                reward: 500,
+                rewardType: "cookies",
+                icon: "🍯"
+            },
+            { 
+                id: 17, 
+                name: "Золотой йупи-йоу мастер", 
+                description: "Поймайте 100 золотых печений", 
+                type: "goldenCookies", 
+                target: 100, 
+                progress: 0, 
+                completed: false, 
+                reward: 5000,
+                rewardType: "cookies",
+                icon: "🥇"
+            },
+            { 
+                id: 18, 
+                name: "Первый йупи-йоу престиж", 
+                description: "Выполните первое престиж-обновление", 
+                type: "prestige", 
+                target: 1, 
+                progress: 0, 
+                completed: false, 
+                reward: 2,
+                rewardType: "multiplier",
+                icon: "🔄"
+            },
+            { 
+                id: 19, 
+                name: "Ветеран йупи-йоу престижа", 
+                description: "Выполните 10 престиж-обновлений", 
+                type: "prestige", 
+                target: 10, 
+                progress: 0, 
+                completed: false, 
+                reward: 5,
+                rewardType: "multiplier",
+                icon: "⭐"
+            },
+            { 
+                id: 20, 
+                name: "Мастер йупи-йоу мини-игры", 
+                description: "Наберите 50 очков в мини-игре", 
+                type: "miniGame", 
+                target: 50, 
+                progress: 0, 
+                completed: false, 
+                reward: 1000,
+                rewardType: "cookies",
+                icon: "🎮"
+            },
+            { 
+                id: 21, 
+                name: "Быстрые йупи-йоу пальцы", 
+                description: "Сделайте 500 кликов за 1 минуту", 
+                type: "fastClicks", 
+                target: 500, 
+                progress: 0, 
+                completed: false, 
+                reward: 3,
+                rewardType: "multiplier",
+                icon: "⚡"
+            },
+            { 
+                id: 22, 
+                name: "Миллиардер йупи-йоу печений", 
+                description: "Соберите 1,000,000,000 печений", 
+                type: "cookies", 
+                target: 1000000000, 
+                progress: 0, 
+                completed: false, 
+                reward: 50000,
+                rewardType: "cookies",
+                icon: "💎"
+            },
+            { 
+                id: 23, 
+                name: "Властелин йупи-йоу времени", 
+                description: "Играйте более 24 часов", 
+                type: "playTime", 
+                target: 86400, 
+                progress: 0, 
+                completed: false, 
+                reward: 10,
+                rewardType: "multiplier",
+                icon: "⏰"
+            },
+            { 
+                id: 24, 
+                name: "Коллекционер хавки ", 
+                description: "Получите 15 достижений", 
+                type: "achievements", 
+                target: 15, 
+                progress: 0, 
+                completed: false, 
+                reward: 5,
+                rewardType: "multiplier",
+                icon: "📚"
+            },
+            { 
+                id: 25, 
+                name: "Совершенство полное", 
+                description: "Получите все достижения", 
+                type: "allAchievements", 
+                target: 25, 
+                progress: 0, 
+                completed: false, 
+                reward: 20,
+                rewardType: "multiplier",
+                icon: "🏅"
+            }
+        ];
+        
+        let goldenCookiesCaught = 0;
+        let prestigeCount = 0;
+        let playTime = 0;
+        let fastClickStartTime = 0;
+        let fastClickCount = 0;
+        
+        // Расширенный список автокликеров (без курьера)
+        const autoclickers = [
+            { id: 1, name: "Пекарь Дав", baseCost: 100, baseCps: 1, owned: 0, description: "Давон печет свежее печенье" },
+            { id: 2, name: "Фабрика Умара", baseCost: 1100, baseCps: 8, owned: 0, description: "Массовое производство печенья как курута" },
+            { id: 3, name: "Завод Сереги T.", baseCost: 12000, baseCps: 47, owned: 0, description: "Промышленное производство пахана макса" },
+            { id: 4, name: "Портал Макса", baseCost: 130000, baseCps: 260, owned: 0, description: "Доставляет печенье из других измерений" },
+            { id: 5, name: "Машина времени в 7 класс", baseCost: 1400000, baseCps: 1400, owned: 0, description: "Печенье из 7 класса и будущего" },
+            { id: 6, name: "Квантовый реактор офсс", baseCost: 20000000, baseCps: 7800, owned: 0, description: "Производство на квантовом уровне" },
+            { id: 7, name: "Черная дыра фсс", baseCost: 330000000, baseCps: 44000, owned: 0, description: "Поглощает печенье из параллельных вселенных" },
+            { id: 8, name: "Божественный автомат йупи-йоу", baseCost: 5100000000, baseCps: 260000, owned: 0, description: "Производство божественного уровня" },
+            { id: 9, name: "Вселенская пекарня Давона", baseCost: 75000000000, baseCps: 1600000, owned: 0, description: "Печет печенье для всей вселенной" }
+        ];
+        
+        // Улучшения кликов
+        const clickUpgrades = [
+            { id: 1, name: "Миса мышка", baseCost: 100, multiplier: 2, purchased: false, description: "Миса с мальеньким разумом печет печенье за клик" },
+            { id: 2, name: "Золотая мышка", baseCost: 500, multiplier: 5, purchased: false, description: "Еще больше печенья за клик" },
+            { id: 3, name: "Платиновая мышка", baseCost: 5000, multiplier: 50, purchased: false, description: "Значительно увеличивает печенье за клик" },
+            { id: 4, name: "Критические клики", baseCost: 10000, multiplier: 0, purchased: false, description: "Шанс 10% на критический клик x5" },
+            { id: 5, name: "Молниеносные пальцы", baseCost: 50000, multiplier: 8, purchased: false, description: "Увеличивает эффективность кликов" },
+            { id: 6, name: "Кибер-улучшение", baseCost: 250000, multiplier: 5, purchased: false, description: "Кибернетическое улучшение кликов" },
+            { id: 7, name: "Божественный клик", baseCost: 1000000, multiplier: 10, purchased: false, description: "Клик божественной силы" },
+            { id: 8, name: "Квантовый клик", baseCost: 5000000, multiplier: 20, purchased: false, description: "Клик на квантовом уровне" },
+            { id: 9, name: "Ягами Лайтовский клик", baseCost: 25000000, multiplier: 50, purchased: false, description: "Клик, нарушающий время" },
+            { id: 10, name: "L клик", baseCost: 100000000, multiplier: 100, purchased: false, description: "Клик бесконечной мощности" }
+        ];
+        
+        // Улучшения производства
+        const productionUpgrades = [
+            { id: 1, name: "Стимуляторы месси", baseCost: 500, multiplier: 2, purchased: false, description: "Удваивает производство всех автокликеров" },
+            { id: 2, name: "Конвейерная мат класса", baseCost: 5000, multiplier: 2, purchased: false, description: "Еще больше увеличивает производство" },
+            { id: 3, name: "Квантовая печь вроде не макс", baseCost: 50000, multiplier: 5, purchased: false, description: "Значительно увеличивает производство" },
+            { id: 4, name: "Темная материя КуРуТ", baseCost: 500000, multiplier: 3, purchased: false, description: "Использует темную материю для производства" },
+            { id: 5, name: "Сингулярность Макса", baseCost: 5000000, multiplier: 10, purchased: false, description: "Производство на уровне сингулярности" },
+            { id: 6, name: "Мультивселенная Мезозоев", baseCost: 50000000, multiplier: 20, purchased: false, description: "Производство из параллельных вселенных" },
+            { id: 7, name: "Божественная печь ыы", baseCost: 500000000, multiplier: 50, purchased: false, description: "Производство божественного уровня" }
+        ];
+        
+        // Уровни престижа
+        const prestigeLevels = [
+            { level: 1, name: "Новичок Миса", cost: 1000, bonus: "Множитель +0.1x", unlocked: false, active: false },
+            { level: 2, name: "Опытный Ниа", cost: 5000, bonus: "Множитель +0.2x", unlocked: false, active: false },
+            { level: 3, name: "Мастер Мело", cost: 25000, bonus: "Множитель +0.5x", unlocked: false, active: false },
+            { level: 4, name: "Легенда Дрогба", cost: 100000, bonus: "Множитель +1x", unlocked: false, active: false },
+            { level: 5, name: "Мифический Моортис", cost: 500000, bonus: "Множитель +2x", unlocked: false, active: false },
+            { level: 6, name: "Божественный Шинигами", cost: 2500000, bonus: "Множитель +5x", unlocked: false, active: false },
+            { level: 7, name: "Вселенский Яами Лайт", cost: 10000000, bonus: "Множитель +10x", unlocked: false, active: false },
+            { level: 8, name: "Бесконечный Кира", cost: 50000000, bonus: "Множитель +20x", unlocked: false, active: false },
+            { level: 9, name: "Абсолютный L", cost: 250000000, bonus: "Множитель +50x", unlocked: false, active: false },
+            { level: 10, name: "Творческий Рюк", cost: 1000000000, bonus: "Множитель +100x", unlocked: false, active: false }
+        ];
+        
+        // Элементы DOM
+        const cookiesElement = document.getElementById('cookies');
+        const cpsElement = document.getElementById('cps');
+        const prestigePointsElement = document.getElementById('prestige-points');
+        const multiplierElement = document.getElementById('multiplier');
+        const prestigeLevelElement = document.getElementById('prestige-level');
+        const cookieElement = document.getElementById('cookie');
+        const clickCountElement = document.getElementById('click-count');
+        const cookiesPerClickElement = document.getElementById('cookies-per-click');
+        const comboCountElement = document.getElementById('combo-count');
+        const autoclickersList = document.getElementById('autoclickers-list');
+        const clickUpgradesList = document.getElementById('click-upgrades-list');
+        const productionUpgradesList = document.getElementById('production-upgrades-list');
+        const prestigeBtn = document.getElementById('prestige-btn');
+        const prestigeGainElement = document.getElementById('prestige-gain');
+        const prestigeLevelsContainer = document.getElementById('prestige-levels');
+        const notification = document.getElementById('notification');
+        const notificationText = document.getElementById('notification-text');
+        const miniGameContainer = document.getElementById('mini-game-container');
+        const miniGameBtn = document.getElementById('mini-game-btn');
+        const miniGameTimerElement = document.getElementById('mini-game-timer');
+        const miniGameScoreElement = document.getElementById('mini-game-score');
+        const miniGameHighScoreElement = document.getElementById('mini-game-highscore');
+        const achievementsList = document.getElementById('achievements-list');
+        const comboMeter = document.getElementById('combo-meter');
+        const comboCountDisplay = document.getElementById('combo-count-display');
+        const comboTimerBar = document.getElementById('combo-timer-bar');
+        const seasonalEvent = document.getElementById('seasonal-event');
+        const eventTitle = document.getElementById('event-title');
+        const eventDescription = document.getElementById('event-description');
+        const eventReward = document.getElementById('event-reward');
+        const eventBtn = document.getElementById('event-btn');
+        const tabs = document.querySelectorAll('.tab');
+        const tabContents = document.querySelectorAll('.tab-content');
+        const backgroundElement = document.getElementById('background');
+        
+        // Создание живого фона
+        function createBackground() {
+            // Создаем частицы
+            for (let i = 0; i < 30; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                
+                const size = Math.random() * 5 + 2;
+                particle.style.width = size + 'px';
+                particle.style.height = size + 'px';
+                
+                const x = Math.random() * 100;
+                particle.style.left = x + 'vw';
+                
+                const duration = Math.random() * 10 + 10;
+                particle.style.animationDuration = duration + 's';
+                
+                const delay = Math.random() * 5;
+                particle.style.animationDelay = delay + 's';
+                
+                backgroundElement.appendChild(particle);
+            }
+            
+            // Создаем печенья-частицы
+            for (let i = 0; i < 15; i++) {
+                const cookieParticle = document.createElement('div');
+                cookieParticle.className = 'cookie-particle';
+                
+                const x = Math.random() * 100;
+                cookieParticle.style.left = x + 'vw';
+                
+                const duration = Math.random() * 10 + 15;
+                cookieParticle.style.animationDuration = duration + 's';
+                
+                const delay = Math.random() * 10;
+                cookieParticle.style.animationDelay = delay + 's';
+                
+                backgroundElement.appendChild(cookieParticle);
+            }
+        }
+        
+        // Инициализация игры
+        function initGame() {
+            createBackground();
+            updateUI();
+            renderAutoclickers();
+            renderClickUpgrades();
+            renderProductionUpgrades();
+            renderPrestigeLevels();
+            renderAchievements();
+            
+            // Запуск игрового цикла
+            setInterval(gameLoop, 1000);
+            
+            // Случайное появление золотого печенья
+            setInterval(spawnGoldenCookie, 30000);
+            
+            // Случайное появление усиления
+            setInterval(spawnPowerUp, 60000);
+            
+            // Сезонные события
+            setInterval(checkSeasonalEvent, 120000);
+            
+            // Отслеживание времени игры
+            setInterval(() => {
+                playTime++;
+            }, 1000);
+            
+            // Обновление комбо
+            setInterval(updateCombo, 100);
+            
+            // Загрузка сохраненной игры
+            loadGame();
+            
+            // Обработчики вкладок
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    const tabId = tab.getAttribute('data-tab');
+                    
+                    // Убираем активный класс у всех вкладок и контента
+                    tabs.forEach(t => t.classList.remove('active'));
+                    tabContents.forEach(content => content.classList.remove('active'));
+                    
+                    // Добавляем активный класс к выбранной вкладке и контенту
+                    tab.classList.add('active');
+                    document.getElementById(`${tabId}-tab`).classList.add('active');
+                });
+            });
+            
+            // Обработчик для быстрых кликов
+            cookieElement.addEventListener('click', handleCookieClick);
+            
+            // Обработчик для мобильных устройств (тач-события)
+            cookieElement.addEventListener('touchstart', function(e) {
+                e.preventDefault();
+                handleCookieClick(e);
+            }, { passive: false });
+            
+            // Обработчик для сезонного события
+            eventBtn.addEventListener('click', closeSeasonalEvent);
+        }
+        
+        // Обработка клика по печеньке
+        function handleCookieClick(e) {
+            let gainedCookies = cookiesPerClick;
+            let isCritical = false;
+            
+            // Проверка на критический клик
+            if (clickUpgrades[3].purchased && Math.random() < 0.1) {
+                gainedCookies *= 5;
+                isCritical = true;
+                showNotification('Критический клик Дава! +' + formatNumber(gainedCookies) + ' печенья!', true);
+            }
+            
+            // Умножение за счет улучшений и комбо
+            gainedCookies *= multiplier * comboMultiplier;
+            
+            cookies += gainedCookies;
+            clickCount++;
+            
+            // Обновление комбо
+            updateComboCounter();
+            
+            // Отслеживание быстрых кликов
+            const currentTime = Date.now();
+            if (currentTime - fastClickStartTime > 60000) { // 1 минута
+                fastClickStartTime = currentTime;
+                fastClickCount = 0;
+            }
+            fastClickCount++;
+            
+            // Создание анимации клика
+            createClickAnimation(e, gainedCookies, isCritical);
+            
+            // Создание крошек
+            createCookieCrumbs(e);
+            
+            // Анимация печенья
+            cookieElement.style.transform = 'scale(0.92) rotate(5deg)';
+            cookieElement.style.boxShadow = '0 0 20px rgba(212, 165, 94, 0.5), 0 5px 10px rgba(0, 0, 0, 0.3), inset 0 -5px 10px rgba(0, 0, 0, 0.2)';
+            
+            setTimeout(() => {
+                cookieElement.style.transform = 'scale(1) rotate(0deg)';
+                cookieElement.style.boxShadow = '0 0 30px rgba(212, 165, 94, 0.7), 0 10px 20px rgba(0, 0, 0, 0.3), inset 0 -10px 20px rgba(0, 0, 0, 0.2)';
+            }, 100);
+            
+            updateUI();
+        }
+        
+        // Создание крошек печенья
+        function createCookieCrumbs(e) {
+            for (let i = 0; i < 5; i++) {
+                const crumb = document.createElement('div');
+                crumb.className = 'cookie-crumbs';
+                
+                // Определение позиции клика
+                const rect = cookieElement.getBoundingClientRect();
+                let x, y;
+                
+                if (e.clientX && e.clientY) {
+                    // Для мыши
+                    x = e.clientX;
+                    y = e.clientY;
+                } else if (e.touches && e.touches[0]) {
+                    // Для касаний
+                    x = e.touches[0].clientX;
+                    y = e.touches[0].clientY;
+                } else {
+                    // По умолчанию - центр печенья
+                    x = rect.left + rect.width / 2;
+                    y = rect.top + rect.height / 2;
+                }
+                
+                crumb.style.left = (x + Math.random() * 20 - 10) + 'px';
+                crumb.style.top = (y + Math.random() * 20 - 10) + 'px';
+                
+                // Случайная анимация
+                const duration = Math.random() * 1 + 0.5;
+                const delay = Math.random() * 0.5;
+                const distance = Math.random() * 50 + 50;
+                const angle = Math.random() * 360;
+                
+                crumb.style.animation = `crumbFall ${duration}s ease-out ${delay}s forwards`;
+                crumb.style.setProperty('--distance', `${distance}px`);
+                crumb.style.setProperty('--angle', `${angle}deg`);
+                
+                document.body.appendChild(crumb);
+                
+                // Удаление крошки после анимации
+                setTimeout(() => {
+                    if (document.body.contains(crumb)) {
+                        document.body.removeChild(crumb);
+                    }
+                }, (duration + delay) * 1000);
+            }
+        }
+        
+        // Обновление счетчика комбо
+        function updateComboCounter() {
+            comboCount++;
+            comboTimeLeft = comboMaxTime;
+            
+            // Расчет множителя комбо
+            if (comboCount >= 50) {
+                comboMultiplier = 5;
+            } else if (comboCount >= 30) {
+                comboMultiplier = 3;
+            } else if (comboCount >= 15) {
+                comboMultiplier = 2;
+            } else if (comboCount >= 5) {
+                comboMultiplier = 1.5;
+            } else {
+                comboMultiplier = 1;
+            }
+            
+            // Показ счетчика комбо
+            if (comboCount > 1) {
+                comboMeter.style.display = 'block';
+                comboCountDisplay.textContent = comboCount + 'x';
+            }
+        }
+        
+        // Обновление комбо
+        function updateCombo() {
+            if (comboTimeLeft > 0) {
+                comboTimeLeft -= 0.1;
+                comboTimerBar.style.width = (comboTimeLeft / comboMaxTime) * 100 + '%';
+            } else if (comboCount > 0) {
+                comboCount = 0;
+                comboMultiplier = 1;
+                comboMeter.style.display = 'none';
+                
+                if (comboCount > 10) {
+                    showNotification(`Комбо завершено! Максимальное комбо: ${comboCount}x`);
+                }
+            }
+        }
+        
+        // Появление усиления
+        function spawnPowerUp() {
+            if (Math.random() < 0.3 && !seasonalEventActive) { // 30% шанс появления
+                const powerUp = document.createElement('div');
+                powerUp.className = 'cookie-power-up';
+                
+                // Случайная позиция на экране
+                const x = Math.random() * (window.innerWidth - 100);
+                const y = Math.random() * (window.innerHeight - 100);
+                
+                powerUp.style.left = x + 'px';
+                powerUp.style.top = y + 'px';
+                
+                // Тип усиления
+                const powerUpType = Math.floor(Math.random() * 3);
+                let typeName, effect, duration;
+                
+                switch(powerUpType) {
+                    case 0:
+                        typeName = "Ускорение";
+                        effect = "Удваивает производство печенья";
+                        duration = 30000; // 30 секунд
+                        powerUp.style.background = 'radial-gradient(circle, #00bcd4 0%, #0097a7 100%)';
+                        break;
+                    case 1:
+                        typeName = "Множитель";
+                        effect = "Увеличивает печенье за клик в 3 раза";
+                        duration = 20000; // 20 секунд
+                        powerUp.style.background = 'radial-gradient(circle, #ff4081 0%, #f50057 100%)';
+                        break;
+                    case 2:
+                        typeName = "Золотой дождь";
+                        effect = "Дает 10% от общего количества печенья";
+                        duration = 0; // Мгновенный эффект
+                        powerUp.style.background = 'radial-gradient(circle, #ffd700 0%, #ffa500 100%)';
+                        break;
+                }
+                
+                document.body.appendChild(powerUp);
+                powerUpsActive.push({element: powerUp, type: powerUpType, duration: duration});
+                
+                // Обработка клика по усилению
+                powerUp.addEventListener('click', function() {
+                    applyPowerUp(powerUpType, duration);
+                    
+                    // Анимация исчезновения
+                    this.style.transform = 'scale(1.5)';
+                    this.style.opacity = '0';
+                    
+                    setTimeout(() => {
+                        if (document.body.contains(this)) {
+                            document.body.removeChild(this);
+                        }
+                        
+                        // Удаление из активных усилений
+                        powerUpsActive = powerUpsActive.filter(p => p.element !== powerUp);
+                    }, 300);
+                    
+                    showNotification(`Активировано усиление: ${typeName}! ${effect}`);
+                    updateUI();
+                });
+                
+                // Автоматическое исчезновение через 15 секунд
+                setTimeout(() => {
+                    if (document.body.contains(powerUp)) {
+                        powerUp.style.opacity = '0';
+                        setTimeout(() => {
+                            if (document.body.contains(powerUp)) {
+                                document.body.removeChild(powerUp);
+                            }
+                            
+                            // Удаление из активных усилений
+                            powerUpsActive = powerUpsActive.filter(p => p.element !== powerUp);
+                        }, 300);
+                    }
+                }, 15000);
+            }
+        }
+        
+        // Применение усиления
+        function applyPowerUp(type, duration) {
+            switch(type) {
+                case 0: // Ускорение
+                    const originalCPS = cookiesPerSecond;
+                    cookiesPerSecond *= 2;
+                    
+                    if (duration > 0) {
+                        setTimeout(() => {
+                            cookiesPerSecond = originalCPS;
+                            showNotification("Действие усиления 'Ускорение' закончилось");
+                        }, duration);
+                    }
+                    break;
+                    
+                case 1: // Множитель
+                    const originalMultiplier = multiplier;
+                    multiplier *= 3;
+                    
+                    if (duration > 0) {
+                        setTimeout(() => {
+                            multiplier = originalMultiplier;
+                            showNotification("Действие усиления 'Множитель' закончилось");
+                        }, duration);
+                    }
+                    break;
+                    
+                case 2: // Золотой дождь
+                    cookies += cookies * 0.1;
+                    break;
+            }
+        }
+        
+        // Проверка сезонного события
+        function checkSeasonalEvent() {
+            if (!seasonalEventActive && Math.random() < 0.1) { // 10% шанс
+                seasonalEventActive = true;
+                
+                // Тип события
+                const eventType = Math.floor(Math.random() * 3);
+                let title, description, reward;
+                
+                switch(eventType) {
+                    case 0:
+                        title = "Печенье-марафон!";
+                        description = "Кликайте быстрее! В течение 60 секунд каждое печенье будет стоить в 2 раза больше!";
+                        reward = "Временный множитель x2";
+                        break;
+                    case 1:
+                        title = "Золотая лихорадка!";
+                        description = "Золотые печенья появляются в 2 раза чаще в течение 2 минут!";
+                        reward = "Увеличение шанса золотых печений";
+                        break;
+                    case 2:
+                        title = "Фабрика печений!";
+                        description = "Все автокликеры работают в 3 раза эффективнее в течение 45 секунд!";
+                        reward = "Временное ускорение производства";
+                        break;
+                }
+                
+                eventTitle.textContent = title;
+                eventDescription.textContent = description;
+                eventReward.textContent = "Награда: " + reward;
+                
+                seasonalEvent.style.display = 'block';
+            }
+        }
+        
+        // Закрытие сезонного события
+        function closeSeasonalEvent() {
+            seasonalEvent.style.display = 'none';
+            seasonalEventActive = false;
+            
+            // Применение награды
+            showNotification("Сезонное событие завершено! Награда применена.");
+        }
+        
+        // Игровой цикл
+        function gameLoop() {
+            // Добавление печенья от автокликеров
+            cookies += cookiesPerSecond;
+            
+            // Обновление интерфейса
+            updateUI();
+            
+            // Обновление достижений
+            updateAchievements();
+            
+            // Сохранение игры каждые 10 секунд
+            if (Math.floor(Date.now() / 1000) % 60 === 0) {
+                saveGame();
+            }
+        }
+        
+        // Обновление интерфейса
+        function updateUI() {
+            cookiesElement.textContent = formatNumber(cookies);
+            cpsElement.textContent = formatNumber(cookiesPerSecond);
+            prestigePointsElement.textContent = formatNumber(prestigePoints);
+            multiplierElement.textContent = multiplier.toFixed(1) + 'x';
+            prestigeLevelElement.textContent = prestigeLevel;
+            clickCountElement.textContent = formatNumber(clickCount);
+            cookiesPerClickElement.textContent = formatNumber(cookiesPerClick * multiplier);
+            comboCountElement.textContent = comboCount;
+            
+            // Обновление стоимости престижа
+            const prestigeGain = Math.floor(Math.sqrt(cookies / 1000000));
+            prestigeGainElement.textContent = formatNumber(prestigeGain);
+            
+            // Активация/деактивация кнопки престижа
+            prestigeBtn.disabled = prestigeGain < 1;
+            
+            // Обновление состояния кнопок покупки
+            updateBuyButtons();
+            
+            // Обновление кнопки мини-игры
+            miniGameBtn.disabled = cookies < 50 || miniGameActive;
+            
+            // Обновление рекорда мини-игры
+            miniGameHighScoreElement.textContent = `Рекорд: ${miniGameHighScore}`;
+            
+            // Обновление уровней престижа
+            updatePrestigeLevels();
+        }
+        
+        // Форматирование чисел
+        function formatNumber(num) {
+            if (num >= 1000000000000) {
+                return (num / 1000000000000).toFixed(2) + 'T';
+            } else if (num >= 1000000000) {
+                return (num / 1000000000).toFixed(2) + 'B';
+            } else if (num >= 1000000) {
+                return (num / 1000000).toFixed(2) + 'M';
+            } else if (num >= 1000) {
+                return (num / 1000).toFixed(2) + 'K';
+            }
+            return Math.floor(num);
+        }
+        
+        // Создание анимации клика
+        function createClickAnimation(e, amount, isCritical) {
+            const clickAnimation = document.createElement('div');
+            clickAnimation.className = 'click-animation';
+            clickAnimation.textContent = '+' + formatNumber(amount);
+            
+            // Определение позиции клика
+            const rect = cookieElement.getBoundingClientRect();
+            let x, y;
+            
+            if (e.clientX && e.clientY) {
+                // Для мыши
+                x = e.clientX;
+                y = e.clientY;
+            } else if (e.touches && e.touches[0]) {
+                // Для касаний
+                x = e.touches[0].clientX;
+                y = e.touches[0].clientY;
+            } else {
+                // По умолчанию - центр печенья
+                x = rect.left + rect.width / 2;
+                y = rect.top + rect.height / 2;
+            }
+            
+            // Стили для критического клика
+            if (isCritical) {
+                clickAnimation.style.color = '#ff416c';
+                clickAnimation.style.fontSize = '2.2rem';
+                clickAnimation.style.textShadow = '0 0 10px rgba(255, 65, 108, 0.8)';
+                clickAnimation.style.animation = 'floatUp 1s ease-out forwards, criticalPulse 0.5s infinite alternate';
+            }
+            
+            clickAnimation.style.left = (x - 30) + 'px';
+            clickAnimation.style.top = (y - 30) + 'px';
+            
+            document.body.appendChild(clickAnimation);
+            
+            // Удаление анимации после завершения
+            setTimeout(() => {
+                if (document.body.contains(clickAnimation)) {
+                    document.body.removeChild(clickAnimation);
+                }
+            }, 1000);
+        }
+        
+        // Рендер автокликеров
+        function renderAutoclickers() {
+            autoclickersList.innerHTML = '';
+            
+            autoclickers.forEach(autoclicker => {
+                const cost = Math.floor(autoclicker.baseCost * Math.pow(1.15, autoclicker.owned));
+                const item = document.createElement('div');
+                item.className = 'upgrade-item';
+                item.innerHTML = `
+                    <div class="upgrade-info">
+                        <div class="upgrade-name">${autoclicker.name} (${autoclicker.owned})</div>
+                        <div class="upgrade-description">${autoclicker.description} - Производит ${formatNumber(autoclicker.baseCps * multiplier)}/сек</div>
+                    </div>
+                    <div class="upgrade-cost">${formatNumber(cost)}</div>
+                    <button class="buy-btn" data-type="autoclicker" data-id="${autoclicker.id}">Купить</button>
+                `;
+                
+                autoclickersList.appendChild(item);
+            });
+        }
+        
+        // Рендер улучшений кликов
+        function renderClickUpgrades() {
+            clickUpgradesList.innerHTML = '';
+            
+            clickUpgrades.forEach(upgrade => {
+                const item = document.createElement('div');
+                item.className = 'upgrade-item';
+                
+                if (upgrade.purchased) {
+                    item.innerHTML = `
+                        <div class="upgrade-info">
+                            <div class="upgrade-name">${upgrade.name}</div>
+                            <div class="upgrade-description">${upgrade.description} - КУПЛЕНО</div>
+                        </div>
+                        <button class="buy-btn" disabled>Куплено</button>
+                    `;
+                } else {
+                    item.innerHTML = `
+                        <div class="upgrade-info">
+                            <div class="upgrade-name">${upgrade.name}</div>
+                            <div class="upgrade-description">${upgrade.description}</div>
+                        </div>
+                        <div class="upgrade-cost">${formatNumber(upgrade.baseCost)}</div>
+                        <button class="buy-btn" data-type="click" data-id="${upgrade.id}">Купить</button>
+                    `;
+                }
+                
+                clickUpgradesList.appendChild(item);
+            });
+        }
+        
+        // Рендер улучшений производства
+        function renderProductionUpgrades() {
+            productionUpgradesList.innerHTML = '';
+            
+            productionUpgrades.forEach(upgrade => {
+                const item = document.createElement('div');
+                item.className = 'upgrade-item';
+                
+                if (upgrade.purchased) {
+                    item.innerHTML = `
+                        <div class="upgrade-info">
+                            <div class="upgrade-name">${upgrade.name}</div>
+                            <div class="upgrade-description">${upgrade.description} - КУПЛЕНО</div>
+                        </div>
+                        <button class="buy-btn" disabled>Куплено</button>
+                    `;
+                } else {
+                    item.innerHTML = `
+                        <div class="upgrade-info">
+                            <div class="upgrade-name">${upgrade.name}</div>
+                            <div class="upgrade-description">${upgrade.description}</div>
+                        </div>
+                        <div class="upgrade-cost">${formatNumber(upgrade.baseCost)}</div>
+                        <button class="buy-btn" data-type="production" data-id="${upgrade.id}">Купить</button>
+                    `;
+                }
+                
+                productionUpgradesList.appendChild(item);
+            });
+        }
+        
+        // Рендер уровней престижа
+        function renderPrestigeLevels() {
+            prestigeLevelsContainer.innerHTML = '';
+            
+            prestigeLevels.forEach(level => {
+                const levelElement = document.createElement('div');
+                levelElement.className = `prestige-level ${level.unlocked ? 'unlocked' : ''} ${level.active ? 'active' : ''}`;
+                levelElement.innerHTML = `
+                    <div class="prestige-level-title">${level.name}</div>
+                    <div class="prestige-level-cost">Стоимость: ${formatNumber(level.cost)} очков</div>
+                    <div class="prestige-level-bonus">${level.bonus}</div>
+                `;
+                
+                if (level.unlocked && !level.active && prestigePoints >= level.cost) {
+                    levelElement.style.cursor = 'pointer';
+                    levelElement.addEventListener('click', () => activatePrestigeLevel(level.level));
+                }
+                
+                prestigeLevelsContainer.appendChild(levelElement);
+            });
+        }
+        
+        // Обновление уровней престижа
+        function updatePrestigeLevels() {
+            prestigeLevels.forEach(level => {
+                level.unlocked = level.level <= prestigeLevel + 1;
+                level.active = level.level === prestigeLevel;
+            });
+            
+            renderPrestigeLevels();
+        }
+        
+        // Активация уровня престижа
+        function activatePrestigeLevel(level) {
+            const prestigeLevelData = prestigeLevels.find(l => l.level === level);
+            
+            if (prestigeLevelData && prestigePoints >= prestigeLevelData.cost && !prestigeLevelData.active) {
+                prestigePoints -= prestigeLevelData.cost;
+                prestigeLevel = level;
+                
+                // Применение бонуса уровня престижа
+                applyPrestigeLevelBonus(level);
+                
+                showNotification(`Активирован уровень престижа: ${prestigeLevelData.name}!`);
+                updateUI();
+            }
+        }
+        
+        // Применение бонуса уровня престижа
+        function applyPrestigeLevelBonus(level) {
+            // Сброс множителя к базовому значению
+            multiplier = 1;
+            
+            // Применение бонусов всех активных уровней престижа
+            for (let i = 1; i <= level; i++) {
+                const levelData = prestigeLevels.find(l => l.level === i);
+                if (levelData && levelData.active) {
+                    // Извлечение числового значения бонуса из строки
+                    const bonusMatch = levelData.bonus.match(/\+([\d.]+)x/);
+                    if (bonusMatch) {
+                        multiplier += parseFloat(bonusMatch[1]);
+                    }
+                }
+            }
+            
+            // Пересчет печенья в секунду
+            calculateCPS();
+        }
+        
+        // Рендер достижений
+        function renderAchievements() {
+            achievementsList.innerHTML = '';
+            
+            achievements.forEach(achievement => {
+                const progressPercent = Math.min((achievement.progress / achievement.target) * 100, 100);
+                const item = document.createElement('div');
+                item.className = `achievement-item ${achievement.completed ? 'completed' : ''}`;
+                item.innerHTML = `
+                    <div class="achievement-icon">${achievement.icon}</div>
+                    <div class="achievement-info">
+                        <div class="achievement-name">${achievement.name}</div>
+                        <div class="achievement-description">${achievement.description}</div>
+                        <div class="achievement-progress">
+                            <div class="achievement-progress-bar" style="width: ${progressPercent}%"></div>
+                        </div>
+                        <div class="achievement-reward">Награда: ${achievement.reward} ${achievement.rewardType === 'cookies' ? 'печений' : 'множитель'}</div>
+                    </div>
+                `;
+                
+                achievementsList.appendChild(item);
+            });
+        }
+        
+        // Обновление состояния кнопок покупки
+        function updateBuyButtons() {
+            // Обновление кнопок автокликеров
+            const autoclickerButtons = document.querySelectorAll('[data-type="autoclicker"]');
+            autoclickerButtons.forEach(button => {
+                const id = parseInt(button.getAttribute('data-id'));
+                const autoclicker = autoclickers.find(a => a.id === id);
+                const cost = Math.floor(autoclicker.baseCost * Math.pow(1.15, autoclicker.owned));
+                
+                button.disabled = cookies < cost;
+            });
+            
+            // Обновление кнопок улучшений кликов
+            const clickUpgradeButtons = document.querySelectorAll('[data-type="click"]');
+            clickUpgradeButtons.forEach(button => {
+                const id = parseInt(button.getAttribute('data-id'));
+                const upgrade = clickUpgrades.find(u => u.id === id);
+                
+                button.disabled = cookies < upgrade.baseCost;
+            });
+            
+            // Обновление кнопок улучшений производства
+            const productionUpgradeButtons = document.querySelectorAll('[data-type="production"]');
+            productionUpgradeButtons.forEach(button => {
+                const id = parseInt(button.getAttribute('data-id'));
+                const upgrade = productionUpgrades.find(u => u.id === id);
+                
+                button.disabled = cookies < upgrade.baseCost;
+            });
+        }
+        
+        // Обработчик покупки улучшений
+        document.addEventListener('click', function(e) {
+            if (e.target.classList.contains('buy-btn') && !e.target.disabled) {
+                const type = e.target.getAttribute('data-type');
+                const id = parseInt(e.target.getAttribute('data-id'));
+                
+                if (type === 'autoclicker') {
+                    buyAutoclicker(id);
+                } else if (type === 'click') {
+                    buyClickUpgrade(id);
+                } else if (type === 'production') {
+                    buyProductionUpgrade(id);
+                }
+            }
+        });
+        
+        // Покупка автокликера
+        function buyAutoclicker(id) {
+            const autoclicker = autoclickers.find(a => a.id === id);
+            const cost = Math.floor(autoclicker.baseCost * Math.pow(1.15, autoclicker.owned));
+            
+            if (cookies >= cost) {
+                cookies -= cost;
+                autoclicker.owned++;
+                
+                // Пересчет печенья в секунду
+                calculateCPS();
+                
+                showNotification(`Куплен ${autoclicker.name}!`);
+                renderAutoclickers();
+                updateUI();
+            }
+        }
+        
+        // Покупка улучшения кликов
+        function buyClickUpgrade(id) {
+            const upgrade = clickUpgrades.find(u => u.id === id);
+            
+            if (!upgrade.purchased && cookies >= upgrade.baseCost) {
+                cookies -= upgrade.baseCost;
+                upgrade.purchased = true;
+                
+                if (upgrade.multiplier > 0) {
+                    cookiesPerClick *= upgrade.multiplier;
+                }
+                
+                showNotification(`Куплено улучшение: ${upgrade.name}!`);
+                renderClickUpgrades();
+                updateUI();
+            }
+        }
+        
+        // Покупка улучшения производства
+        function buyProductionUpgrade(id) {
+            const upgrade = productionUpgrades.find(u => u.id === id);
+            
+            if (!upgrade.purchased && cookies >= upgrade.baseCost) {
+                cookies -= upgrade.baseCost;
+                upgrade.purchased = true;
+                multiplier *= upgrade.multiplier;
+                
+                // Пересчет печенья в секунду
+                calculateCPS();
+                
+                showNotification(`Куплено улучшение: ${upgrade.name}!`);
+                renderProductionUpgrades();
+                updateUI();
+            }
+        }
+        
+        // Расчет печенья в секунду
+        function calculateCPS() {
+            cookiesPerSecond = autoclickers.reduce((total, autoclicker) => {
+                return total + (autoclicker.owned * autoclicker.baseCps * multiplier);
+            }, 0);
+        }
+        
+        // Показ уведомления
+        function showNotification(message, isCritical = false) {
+            notificationText.textContent = message;
+            
+            if (isCritical) {
+                notification.classList.add('critical');
+            } else {
+                notification.classList.remove('critical');
+            }
+            
+            notification.classList.add('show');
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+        
+        // Появление золотого печенья
+        function spawnGoldenCookie() {
+            if (Math.random() < 0.7) { // 70% шанс появления
+                const goldenCookie = document.createElement('div');
+                goldenCookie.className = 'golden-cookie';
+                
+                // Случайная позиция на экране
+                const x = Math.random() * (window.innerWidth - 100);
+                const y = Math.random() * (window.innerHeight - 100);
+                
+                goldenCookie.style.left = x + 'px';
+                goldenCookie.style.top = y + 'px';
+                
+                document.body.appendChild(goldenCookie);
+                
+                // Обработка клика по золотому печенью
+                goldenCookie.addEventListener('click', function() {
+                    const bonus = cookiesPerSecond * 10; // 10 секунд производства
+                    cookies += bonus;
+                    goldenCookiesCaught++;
+                    
+                    showNotification(`Золотое печенье йооу! +${formatNumber(bonus)} печенья!`);
+                    
+                    // Анимация исчезновения
+                    this.style.transform = 'scale(1.5)';
+                    this.style.opacity = '0';
+                    
+                    setTimeout(() => {
+                        if (document.body.contains(this)) {
+                            document.body.removeChild(this);
+                        }
+                    }, 300);
+                    
+                    updateUI();
+                });
+                
+                // Автоматическое исчезновение через 10 секунд
+                setTimeout(() => {
+                    if (document.body.contains(goldenCookie)) {
+                        goldenCookie.style.opacity = '0';
+                        setTimeout(() => {
+                            if (document.body.contains(goldenCookie)) {
+                                document.body.removeChild(goldenCookie);
+                            }
+                        }, 300);
+                    }
+                }, 10000);
+            }
+        }
+        
+        // Мини-игра: Ловля золотых печений
+        miniGameBtn.addEventListener('click', function() {
+            if (cookies >= 50 && !miniGameActive) {
+                cookies -= 50;
+                startMiniGame();
+            }
+        });
+        
+        function startMiniGame() {
+            miniGameActive = true;
+            miniGameTimer = 30; // 30 секунд
+            miniGameScore = 0;
+            miniGameCookies = [];
+            
+            miniGameContainer.innerHTML = '';
+            miniGameTimerElement.textContent = `Время: ${miniGameTimer}с`;
+            miniGameScoreElement.textContent = `Поймано: ${miniGameScore}`;
+            
+            // Запуск таймера
+            miniGameInterval = setInterval(function() {
+                miniGameTimer--;
+                miniGameTimerElement.textContent = `Время: ${miniGameTimer}с`;
+                
+                if (miniGameTimer <= 0) {
+                    endMiniGame();
+                }
+            }, 1000);
+            
+            // Создание печений
+            createMiniGameCookie();
+        }
+        
+        function createMiniGameCookie() {
+            if (!miniGameActive) return;
+            
+            const cookie = document.createElement('div');
+            cookie.className = 'mini-game-cookie';
+            
+            const x = Math.random() * (miniGameContainer.offsetWidth - 40);
+            const y = Math.random() * (miniGameContainer.offsetHeight - 40);
+            
+            cookie.style.left = x + 'px';
+            cookie.style.top = y + 'px';
+            
+            cookie.addEventListener('click', function() {
+                miniGameScore++;
+                miniGameScoreElement.textContent = `Поймано: ${miniGameScore}`;
+                
+                // Анимация исчезновения
+                this.style.transform = 'scale(1.3)';
+                this.style.opacity = '0';
+                
+                setTimeout(() => {
+                    if (miniGameContainer.contains(this)) {
+                        miniGameContainer.removeChild(this);
+                    }
+                }, 200);
+                
+                // Создание нового печенья
+                createMiniGameCookie();
+            });
+            
+            miniGameContainer.appendChild(cookie);
+            miniGameCookies.push(cookie);
+            
+            // Автоматическое исчезновение через 2 секунды
+            setTimeout(() => {
+                if (miniGameContainer.contains(cookie)) {
+                    cookie.style.opacity = '0';
+                    setTimeout(() => {
+                        if (miniGameContainer.contains(cookie)) {
+                            miniGameContainer.removeChild(cookie);
+                            createMiniGameCookie();
+                        }
+                    }, 200);
+                }
+            }, 2000);
+        }
+        
+        function endMiniGame() {
+            miniGameActive = false;
+            clearInterval(miniGameInterval);
+            
+            // Обновление рекорда
+            if (miniGameScore > miniGameHighScore) {
+                miniGameHighScore = miniGameScore;
+            }
+            
+            // Награда за мини-игру
+            const reward = miniGameScore * 100;
+            cookies += reward;
+            
+            showNotification(`Мини-игра завершена лопух! Вы поймали ${miniGameScore} печений и получаете ${reward} печений!`);
+            
+            // Очистка контейнера
+            miniGameContainer.innerHTML = '';
+            miniGameTimerElement.textContent = 'Время: 0с';
+            miniGameScoreElement.textContent = 'Поймано: 0';
+            
+            updateUI();
+        }
+        
+        // Обновление достижений
+        function updateAchievements() {
+            let needsUpdate = false;
+            
+            achievements.forEach(achievement => {
+                if (achievement.completed) return;
+                
+                let progress = 0;
+                
+                switch(achievement.type) {
+                    case 'clicks':
+                        progress = clickCount;
+                        break;
+                    case 'cookies':
+                        progress = cookies;
+                        break;
+                    case 'autoclicker':
+                        progress = autoclickers.reduce((total, a) => total + a.owned, 0) > 0 ? 1 : 0;
+                        break;
+                    case 'autoclickers':
+                        progress = autoclickers.reduce((total, a) => total + a.owned, 0);
+                        break;
+                    case 'upgrades':
+                        progress = clickUpgrades.filter(u => u.purchased).length + 
+                                  productionUpgrades.filter(u => u.purchased).length;
+                        break;
+                    case 'allUpgrades':
+                        progress = clickUpgrades.filter(u => u.purchased).length + 
+                                  productionUpgrades.filter(u => u.purchased).length;
+                        break;
+                    case 'goldenCookies':
+                        progress = goldenCookiesCaught;
+                        break;
+                    case 'prestige':
+                        progress = prestigeCount;
+                        break;
+                    case 'miniGame':
+                        progress = miniGameHighScore;
+                        break;
+                    case 'fastClicks':
+                        progress = fastClickCount;
+                        break;
+                    case 'playTime':
+                        progress = playTime;
+                        break;
+                    case 'achievements':
+                        progress = achievements.filter(a => a.completed).length;
+                        break;
+                    case 'allAchievements':
+                        progress = achievements.filter(a => a.completed).length;
+                        break;
+                }
+                
+                if (progress !== achievement.progress) {
+                    achievement.progress = Math.min(progress, achievement.target);
+                    needsUpdate = true;
+                    
+                    if (achievement.progress >= achievement.target && !achievement.completed) {
+                        achievement.completed = true;
+                        
+                        // Выдача награды
+                        if (achievement.rewardType === 'cookies') {
+                            cookies += achievement.reward;
+                            showNotification(`Достижение "${achievement.name}" завершено месси! Награда: ${achievement.reward} печений!`, true);
+                        } else if (achievement.rewardType === 'multiplier') {
+                            multiplier += achievement.reward;
+                            showNotification(`Достижение "${achievement.name}" завершено месси! Награда: +${achievement.reward} к множителю!`, true);
+                        }
+                        
+                        // Пересчет печенья в секунду после изменения множителя
+                        calculateCPS();
+                    }
+                }
+            });
+            
+            if (needsUpdate) {
+                renderAchievements();
+                updateUI();
+            }
+        }
+        
+        // Престиж
+        prestigeBtn.addEventListener('click', function() {
+            const prestigeGain = Math.floor(Math.sqrt(cookies / 1000000));
+            
+            if (prestigeGain >= 1) {
+                if (confirm(`Вы получите ${formatNumber(prestigeGain)} очков престижа. Перезапустить игру?`)) {
+                    prestigePoints += prestigeGain;
+                    prestigeCount++;
+                    
+                    // Сброс игры
+                    cookies = 0;
+                    clickCount = 0;
+                    cookiesPerSecond = 0;
+                    comboCount = 0;
+                    comboMultiplier = 1;
+                    
+                    // Сброс автокликеров
+                    autoclickers.forEach(autoclicker => {
+                        autoclicker.owned = 0;
+                    });
+                    
+                    // Сброс улучшений (кроме престижных)
+                    clickUpgrades.forEach(upgrade => {
+                        if (upgrade.id !== 4) { // Критические клики сохраняются
+                            upgrade.purchased = false;
+                        }
+                    });
+                    
+                    productionUpgrades.forEach(upgrade => {
+                        upgrade.purchased = false;
+                    });
+                    
+                    // Пересчет печенья за клик
+                    cookiesPerClick = 1;
+                    clickUpgrades.forEach(upgrade => {
+                        if (upgrade.purchased && upgrade.multiplier > 0) {
+                            cookiesPerClick *= upgrade.multiplier;
+                        }
+                    });
+                    
+                    // Применение бонусов престижа
+                    applyPrestigeLevelBonus(prestigeLevel);
+                    
+                    showNotification(`Престиж! Получено ${formatNumber(prestigeGain)} очков престижа!`);
+                    
+                    // Обновление интерфейса
+                    renderAutoclickers();
+                    renderClickUpgrades();
+                    renderProductionUpgrades();
+                    updateUI();
+                    saveGame();
+                }
+            }
+        });
+        
+        // Сохранение игры
+        function saveGame() {
+            const gameData = {
+                cookies,
+                cookiesPerClick,
+                clickCount,
+                cookiesPerSecond,
+                prestigePoints,
+                multiplier,
+                prestigeLevel,
+                autoclickers,
+                clickUpgrades,
+                productionUpgrades,
+                achievements,
+                goldenCookiesCaught,
+                prestigeCount,
+                miniGameHighScore,
+                prestigeLevels,
+                playTime,
+                comboCount,
+                comboMultiplier
+            };
+            
+            localStorage.setItem('cookieClickerSave', JSON.stringify(gameData));
+        }
+        
+        // Загрузка игры
+        function loadGame() {
+            const savedGame = localStorage.getItem('cookieClickerSave');
+            
+            if (savedGame) {
+                const gameData = JSON.parse(savedGame);
+                
+                cookies = gameData.cookies || 0;
+                cookiesPerClick = gameData.cookiesPerClick || 1;
+                clickCount = gameData.clickCount || 0;
+                cookiesPerSecond = gameData.cookiesPerSecond || 0;
+                prestigePoints = gameData.prestigePoints || 0;
+                multiplier = gameData.multiplier || 1;
+                prestigeLevel = gameData.prestigeLevel || 0;
+                goldenCookiesCaught = gameData.goldenCookiesCaught || 0;
+                prestigeCount = gameData.prestigeCount || 0;
+                miniGameHighScore = gameData.miniGameHighScore || 0;
+                playTime = gameData.playTime || 0;
+                comboCount = gameData.comboCount || 0;
+                comboMultiplier = gameData.comboMultiplier || 1;
+                
+                if (gameData.autoclickers) {
+                    autoclickers.forEach((autoclicker, index) => {
+                        if (gameData.autoclickers[index]) {
+                            autoclicker.owned = gameData.autoclickers[index].owned || 0;
+                        }
+                    });
+                }
+                
+                if (gameData.clickUpgrades) {
+                    clickUpgrades.forEach((upgrade, index) => {
+                        if (gameData.clickUpgrades[index]) {
+                            upgrade.purchased = gameData.clickUpgrades[index].purchased || false;
+                        }
+                    });
+                }
+                
+                if (gameData.productionUpgrades) {
+                    productionUpgrades.forEach((upgrade, index) => {
+                        if (gameData.productionUpgrades[index]) {
+                            upgrade.purchased = gameData.productionUpgrades[index].purchased || false;
+                        }
+                    });
+                }
+                
+                if (gameData.achievements) {
+                    achievements.forEach((achievement, index) => {
+                        if (gameData.achievements[index]) {
+                            achievement.progress = gameData.achievements[index].progress || 0;
+                            achievement.completed = gameData.achievements[index].completed || false;
+                        }
+                    });
+                }
+                
+                if (gameData.prestigeLevels) {
+                    prestigeLevels.forEach((level, index) => {
+                        if (gameData.prestigeLevels[index]) {
+                            level.unlocked = gameData.prestigeLevels[index].unlocked || false;
+                            level.active = gameData.prestigeLevels[index].active || false;
+                        }
+                    });
+                }
+                
+                // Пересчет значений
+                calculateCPS();
+                
+                // Обновление интерфейса
+                renderAutoclickers();
+                renderClickUpgrades();
+                renderProductionUpgrades();
+                renderPrestigeLevels();
+                renderAchievements();
+                updateUI();
+                
+                showNotification('Игра загружена!');
+            }
+        }
+        
+        // Запуск игры при загрузке страницы
+        window.addEventListener('load', initGame);
+    </script>
+</body>
+</html>
