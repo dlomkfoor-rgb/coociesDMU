@@ -1013,6 +1013,77 @@
             background: #ffc107;
         }
         
+        /* Новые стили для панели сохранения */
+        .save-controls {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin: 15px 0;
+            flex-wrap: wrap;
+        }
+        
+        .save-btn {
+            background: linear-gradient(135deg, #4caf50 0%, #45a049 100%);
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: all 0.3s;
+        }
+        
+        .save-btn:hover {
+            background: linear-gradient(135deg, #66bb6a 0%, #4caf50 100%);
+            transform: translateY(-2px);
+        }
+        
+        .save-btn:disabled {
+            background: #555;
+            color: #999;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .save-status {
+            text-align: center;
+            margin: 10px 0;
+            font-size: 0.8rem;
+            color: #f8b500;
+        }
+        
+        .auto-save-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: #4caf50;
+            margin-right: 5px;
+            animation: pulse 2s infinite;
+        }
+        
+        .auto-save-indicator.inactive {
+            background-color: #ff5722;
+        }
+        
+        .backup-notification {
+            background: rgba(255, 152, 0, 0.2);
+            border-left: 4px solid #ff9800;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+            font-size: 0.8rem;
+        }
+        
+        .migration-notice {
+            background: rgba(33, 150, 243, 0.2);
+            border-left: 4px solid #2196f3;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+            font-size: 0.8rem;
+        }
+        
         /* Улучшения для мобильных устройств */
         @media (min-width: 768px) {
             body {
@@ -1109,6 +1180,21 @@
             <h1>Cookie Clicker - Проект DMU </h1>
             <p>Кликайте по печеньке давона, покупайте улучшения и достигайте новых высот благодаря даавону!</p>
         </header>
+        
+        <!-- Панель управления сохранениями -->
+        <div class="save-controls">
+            <button class="save-btn" id="manual-save">Сохранить вручную</button>
+            <button class="save-btn" id="manual-load">Загрузить сохранение</button>
+            <button class="save-btn" id="reset-game">Сбросить игру</button>
+            <button class="save-btn" id="create-backup">Создать резервную копию</button>
+            <button class="save-btn" id="restore-backup">Восстановить из резервной копии</button>
+        </div>
+        
+        <div class="save-status">
+            <span id="auto-save-indicator" class="auto-save-indicator"></span>
+            <span id="save-status-text">Автосохранение активно</span>
+            <div id="last-save-time">Последнее сохранение: никогда</div>
+        </div>
         
         <div class="tabs">
             <div class="tab active" data-tab="main">Основная игра</div>
@@ -1240,6 +1326,313 @@
     </div>
 
     <script>
+        // Класс GameStorage - полная система сохранения/загрузки
+        class GameStorage {
+            constructor() {
+                this.saveKey = 'cookieClickerSave';
+                this.backupKey = 'cookieClickerBackup';
+                this.version = '1.0.0';
+                this.autoSaveInterval = null;
+                this.lastSaveTime = null;
+                this.isAutoSaveEnabled = true;
+            }
+            
+            // Проверка поддержки localStorage
+            isSupported() {
+                try {
+                    const test = 'test';
+                    localStorage.setItem(test, test);
+                    localStorage.removeItem(test);
+                    return true;
+                } catch (e) {
+                    console.error('localStorage не поддерживается:', e);
+                    this.showError('Ваш браузер не поддерживает сохранение игры. Прогресс не будет сохранен.');
+                    return false;
+                }
+            }
+            
+            // Сжатие данных для экономии места
+            compressData(data) {
+                // Простое сжатие через удаление лишних пробелов и переводов строк
+                return JSON.stringify(data).replace(/\s+/g, '');
+            }
+            
+            // Распаковка данных
+            decompressData(compressedData) {
+                try {
+                    return JSON.parse(compressedData);
+                } catch (e) {
+                    console.error('Ошибка распаковки данных:', e);
+                    return null;
+                }
+            }
+            
+            // Полное сохранение игры
+            saveGame(gameData) {
+                if (!this.isSupported()) return false;
+                
+                try {
+                    // Добавляем версию и метку времени
+                    const saveData = {
+                        version: this.version,
+                        timestamp: Date.now(),
+                        data: gameData
+                    };
+                    
+                    // Сжимаем данные
+                    const compressedData = this.compressData(saveData);
+                    
+                    // Сохраняем в localStorage
+                    localStorage.setItem(this.saveKey, compressedData);
+                    
+                    this.lastSaveTime = new Date();
+                    console.log('Игра сохранена:', this.lastSaveTime);
+                    return true;
+                } catch (e) {
+                    console.error('Ошибка сохранения игры:', e);
+                    this.showError('Ошибка сохранения игры. Попробуйте создать резервную копию.');
+                    return false;
+                }
+            }
+            
+            // Загрузка игры
+            loadGame() {
+                if (!this.isSupported()) return null;
+                
+                try {
+                    // Пытаемся загрузить основное сохранение
+                    let compressedData = localStorage.getItem(this.saveKey);
+                    
+                    if (!compressedData) {
+                        console.log('Сохранение не найдено');
+                        return null;
+                    }
+                    
+                    // Распаковываем данные
+                    const saveData = this.decompressData(compressedData);
+                    
+                    if (!saveData) {
+                        console.error('Не удалось распаковать данные сохранения');
+                        return null;
+                    }
+                    
+                    // Проверяем версию и выполняем миграцию при необходимости
+                    const migratedData = this.migrateSaveData(saveData);
+                    
+                    console.log('Игра загружена');
+                    return migratedData.data;
+                } catch (e) {
+                    console.error('Ошибка загрузки игры:', e);
+                    
+                    // Пытаемся восстановить из резервной копии
+                    return this.restoreFromBackup();
+                }
+            }
+            
+            // Миграция версий сохранений
+            migrateSaveData(saveData) {
+                if (saveData.version === this.version) {
+                    return saveData; // Версия совпадает, миграция не требуется
+                }
+                
+                console.log(`Миграция сохранения с версии ${saveData.version} на ${this.version}`);
+                
+                // Здесь можно добавить логику миграции между версиями
+                // Например, преобразование старых структур данных в новые
+                
+                // Обновляем версию
+                saveData.version = this.version;
+                
+                // Показываем уведомление о миграции
+                this.showMigrationNotice(`Сохранение успешно обновлено с версии ${saveData.version} до ${this.version}`);
+                
+                return saveData;
+            }
+            
+            // Создание резервной копии
+            createBackup(gameData) {
+                if (!this.isSupported()) return false;
+                
+                try {
+                    const backupData = {
+                        version: this.version,
+                        timestamp: Date.now(),
+                        data: gameData
+                    };
+                    
+                    const compressedData = this.compressData(backupData);
+                    localStorage.setItem(this.backupKey, compressedData);
+                    
+                    console.log('Резервная копия создана');
+                    return true;
+                } catch (e) {
+                    console.error('Ошибка создания резервной копии:', e);
+                    this.showError('Ошибка создания резервной копии.');
+                    return false;
+                }
+            }
+            
+            // Восстановление из резервной копии
+            restoreFromBackup() {
+                if (!this.isSupported()) return null;
+                
+                try {
+                    const compressedData = localStorage.getItem(this.backupKey);
+                    
+                    if (!compressedData) {
+                        console.log('Резервная копия не найдена');
+                        return null;
+                    }
+                    
+                    const backupData = this.decompressData(compressedData);
+                    
+                    if (!backupData) {
+                        console.error('Не удалось распаковать резервную копию');
+                        return null;
+                    }
+                    
+                    // Мигрируем данные резервной копии
+                    const migratedData = this.migrateSaveData(backupData);
+                    
+                    console.log('Восстановлено из резервной копии');
+                    this.showBackupNotice('Игра восстановлена из резервной копии.');
+                    
+                    return migratedData.data;
+                } catch (e) {
+                    console.error('Ошибка восстановления из резервной копии:', e);
+                    this.showError('Не удалось восстановить из резервной копии.');
+                    return null;
+                }
+            }
+            
+            // Удаление сохранения
+            deleteSave() {
+                if (!this.isSupported()) return false;
+                
+                try {
+                    localStorage.removeItem(this.saveKey);
+                    console.log('Сохранение удалено');
+                    return true;
+                } catch (e) {
+                    console.error('Ошибка удаления сохранения:', e);
+                    return false;
+                }
+            }
+            
+            // Проверка наличия сохранения
+            hasSave() {
+                if (!this.isSupported()) return false;
+                return localStorage.getItem(this.saveKey) !== null;
+            }
+            
+            // Включение/выключение автосохранения
+            setAutoSaveEnabled(enabled) {
+                this.isAutoSaveEnabled = enabled;
+                
+                if (enabled && !this.autoSaveInterval) {
+                    this.startAutoSave();
+                } else if (!enabled && this.autoSaveInterval) {
+                    this.stopAutoSave();
+                }
+            }
+            
+            // Запуск автосохранения
+            startAutoSave() {
+                if (this.autoSaveInterval) {
+                    clearInterval(this.autoSaveInterval);
+                }
+                
+                // Сохраняем каждые 30 секунд
+                this.autoSaveInterval = setInterval(() => {
+                    if (this.isAutoSaveEnabled && window.gameData) {
+                        this.saveGame(window.gameData());
+                        this.updateSaveStatus();
+                    }
+                }, 30000);
+            }
+            
+            // Остановка автосохранения
+            stopAutoSave() {
+                if (this.autoSaveInterval) {
+                    clearInterval(this.autoSaveInterval);
+                    this.autoSaveInterval = null;
+                }
+            }
+            
+            // Обновление статуса сохранения в UI
+            updateSaveStatus() {
+                const indicator = document.getElementById('auto-save-indicator');
+                const statusText = document.getElementById('save-status-text');
+                const lastSaveTime = document.getElementById('last-save-time');
+                
+                if (indicator) {
+                    indicator.classList.toggle('inactive', !this.isAutoSaveEnabled);
+                }
+                
+                if (statusText) {
+                    statusText.textContent = this.isAutoSaveEnabled ? 
+                        'Автосохранение активно' : 'Автосохранение отключено';
+                }
+                
+                if (lastSaveTime && this.lastSaveTime) {
+                    lastSaveTime.textContent = `Последнее сохранение: ${this.lastSaveTime.toLocaleTimeString()}`;
+                }
+            }
+            
+            // Показать уведомление об ошибке
+            showError(message) {
+                // Используем существующую систему уведомлений игры
+                if (window.showNotification) {
+                    window.showNotification(message, true);
+                } else {
+                    alert(message);
+                }
+            }
+            
+            // Показать уведомление о резервном копировании
+            showBackupNotice(message) {
+                // Создаем специальное уведомление для резервных копий
+                const notification = document.createElement('div');
+                notification.className = 'backup-notification';
+                notification.textContent = message;
+                
+                const container = document.querySelector('.container');
+                if (container) {
+                    container.insertBefore(notification, container.firstChild);
+                    
+                    // Автоматически удаляем через 5 секунд
+                    setTimeout(() => {
+                        if (notification.parentNode) {
+                            notification.parentNode.removeChild(notification);
+                        }
+                    }, 5000);
+                }
+            }
+            
+            // Показать уведомление о миграции
+            showMigrationNotice(message) {
+                // Создаем специальное уведомление для миграции
+                const notification = document.createElement('div');
+                notification.className = 'migration-notice';
+                notification.textContent = message;
+                
+                const container = document.querySelector('.container');
+                if (container) {
+                    container.insertBefore(notification, container.firstChild);
+                    
+                    // Автоматически удаляем через 5 секунд
+                    setTimeout(() => {
+                        if (notification.parentNode) {
+                            notification.parentNode.removeChild(notification);
+                        }
+                    }, 5000);
+                }
+            }
+        }
+
+        // Создаем экземпляр системы сохранения
+        const gameStorage = new GameStorage();
+
         // Основные переменные игры
         let cookies = 0;
         let cookiesPerClick = 1;
@@ -1663,6 +2056,104 @@
         const tabContents = document.querySelectorAll('.tab-content');
         const backgroundElement = document.getElementById('background');
         
+        // Функция для получения всех данных игры для сохранения
+        function getAllGameData() {
+            return {
+                cookies,
+                cookiesPerClick,
+                clickCount,
+                cookiesPerSecond,
+                prestigePoints,
+                multiplier,
+                prestigeLevel,
+                autoclickers,
+                clickUpgrades,
+                productionUpgrades,
+                achievements,
+                goldenCookiesCaught,
+                prestigeCount,
+                miniGameHighScore,
+                prestigeLevels,
+                playTime,
+                comboCount,
+                comboMultiplier,
+                // Добавляем временные метки
+                saveTimestamp: Date.now()
+            };
+        }
+
+        // Функция для загрузки всех данных игры
+        function loadAllGameData(gameData) {
+            if (!gameData) return;
+            
+            cookies = gameData.cookies || 0;
+            cookiesPerClick = gameData.cookiesPerClick || 1;
+            clickCount = gameData.clickCount || 0;
+            cookiesPerSecond = gameData.cookiesPerSecond || 0;
+            prestigePoints = gameData.prestigePoints || 0;
+            multiplier = gameData.multiplier || 1;
+            prestigeLevel = gameData.prestigeLevel || 0;
+            goldenCookiesCaught = gameData.goldenCookiesCaught || 0;
+            prestigeCount = gameData.prestigeCount || 0;
+            miniGameHighScore = gameData.miniGameHighScore || 0;
+            playTime = gameData.playTime || 0;
+            comboCount = gameData.comboCount || 0;
+            comboMultiplier = gameData.comboMultiplier || 1;
+            
+            if (gameData.autoclickers) {
+                autoclickers.forEach((autoclicker, index) => {
+                    if (gameData.autoclickers[index]) {
+                        autoclicker.owned = gameData.autoclickers[index].owned || 0;
+                    }
+                });
+            }
+            
+            if (gameData.clickUpgrades) {
+                clickUpgrades.forEach((upgrade, index) => {
+                    if (gameData.clickUpgrades[index]) {
+                        upgrade.purchased = gameData.clickUpgrades[index].purchased || false;
+                    }
+                });
+            }
+            
+            if (gameData.productionUpgrades) {
+                productionUpgrades.forEach((upgrade, index) => {
+                    if (gameData.productionUpgrades[index]) {
+                        upgrade.purchased = gameData.productionUpgrades[index].purchased || false;
+                    }
+                });
+            }
+            
+            if (gameData.achievements) {
+                achievements.forEach((achievement, index) => {
+                    if (gameData.achievements[index]) {
+                        achievement.progress = gameData.achievements[index].progress || 0;
+                        achievement.completed = gameData.achievements[index].completed || false;
+                    }
+                });
+            }
+            
+            if (gameData.prestigeLevels) {
+                prestigeLevels.forEach((level, index) => {
+                    if (gameData.prestigeLevels[index]) {
+                        level.unlocked = gameData.prestigeLevels[index].unlocked || false;
+                        level.active = gameData.prestigeLevels[index].active || false;
+                    }
+                });
+            }
+            
+            // Пересчет значений
+            calculateCPS();
+            
+            // Обновление интерфейса
+            renderAutoclickers();
+            renderClickUpgrades();
+            renderProductionUpgrades();
+            renderPrestigeLevels();
+            renderAchievements();
+            updateUI();
+        }
+        
         // Создание живого фона
         function createBackground() {
             // Создаем частицы
@@ -1704,7 +2195,7 @@
             }
         }
         
-        // Инициализация игры
+        // Инициализация игры с системой сохранения
         function initGame() {
             createBackground();
             updateUI();
@@ -1734,8 +2225,113 @@
             // Обновление комбо
             setInterval(updateCombo, 100);
             
-            // Загрузка сохраненной игры
-            loadGame();
+            // Инициализация системы сохранения
+            gameStorage.isSupported();
+            
+            // Загрузка сохраненной игры при запуске
+            const savedData = gameStorage.loadGame();
+            if (savedData) {
+                loadAllGameData(savedData);
+                showNotification('Игра загружена!');
+            }
+            
+            // Сохраняем ссылку на данные игры в глобальной области для автосохранения
+            window.gameData = getAllGameData;
+            
+            // Запускаем автосохранение
+            gameStorage.startAutoSave();
+            gameStorage.updateSaveStatus();
+            
+            // Обработчики для кнопок сохранения
+            document.getElementById('manual-save').addEventListener('click', () => {
+                const success = gameStorage.saveGame(getAllGameData());
+                if (success) {
+                    showNotification('Игра сохранена вручную!');
+                    gameStorage.updateSaveStatus();
+                }
+            });
+            
+            document.getElementById('manual-load').addEventListener('click', () => {
+                const savedData = gameStorage.loadGame();
+                if (savedData) {
+                    loadAllGameData(savedData);
+                    showNotification('Сохранение загружено!');
+                } else {
+                    showNotification('Сохранение не найдено!', true);
+                }
+            });
+            
+            document.getElementById('reset-game').addEventListener('click', () => {
+                if (confirm('Вы уверены, что хотите сбросить игру? Весь прогресс будет потерян!')) {
+                    gameStorage.deleteSave();
+                    localStorage.removeItem(gameStorage.backupKey);
+                    
+                    // Сброс всех переменных игры
+                    cookies = 0;
+                    cookiesPerClick = 1;
+                    clickCount = 0;
+                    cookiesPerSecond = 0;
+                    prestigePoints = 0;
+                    multiplier = 1;
+                    prestigeLevel = 0;
+                    goldenCookiesCaught = 0;
+                    prestigeCount = 0;
+                    miniGameHighScore = 0;
+                    playTime = 0;
+                    comboCount = 0;
+                    comboMultiplier = 1;
+                    
+                    autoclickers.forEach(a => a.owned = 0);
+                    clickUpgrades.forEach(u => u.purchased = false);
+                    productionUpgrades.forEach(u => u.purchased = false);
+                    achievements.forEach(a => {
+                        a.progress = 0;
+                        a.completed = false;
+                    });
+                    prestigeLevels.forEach(l => {
+                        l.unlocked = false;
+                        l.active = false;
+                    });
+                    
+                    calculateCPS();
+                    renderAutoclickers();
+                    renderClickUpgrades();
+                    renderProductionUpgrades();
+                    renderPrestigeLevels();
+                    renderAchievements();
+                    updateUI();
+                    
+                    showNotification('Игра сброшена!');
+                }
+            });
+            
+            document.getElementById('create-backup').addEventListener('click', () => {
+                const success = gameStorage.createBackup(getAllGameData());
+                if (success) {
+                    showNotification('Резервная копия создана!');
+                }
+            });
+            
+            document.getElementById('restore-backup').addEventListener('click', () => {
+                if (confirm('Восстановить игру из резервной копии? Текущий прогресс будет потерян.')) {
+                    const backupData = gameStorage.restoreFromBackup();
+                    if (backupData) {
+                        loadAllGameData(backupData);
+                    }
+                }
+            });
+            
+            // Сохранение при закрытии окна
+            window.addEventListener('beforeunload', () => {
+                gameStorage.saveGame(getAllGameData());
+            });
+            
+            // Сохранение при сворачивании (для мобильных устройств)
+            document.addEventListener('visibilitychange', () => {
+                if (document.hidden) {
+                    gameStorage.saveGame(getAllGameData());
+                }
+            });
             
             // Обработчики вкладок
             tabs.forEach(tab => {
@@ -2068,9 +2664,9 @@
             // Обновление достижений
             updateAchievements();
             
-            // Сохранение игры каждые 10 секунд
-            if (Math.floor(Date.now() / 1000) % 60 === 0) {
-                saveGame();
+            // Автосохранение каждые 10 секунд
+            if (Math.floor(Date.now() / 1000) % 10 === 0) {
+                gameStorage.saveGame(getAllGameData());
             }
         }
         
@@ -2748,114 +3344,10 @@
                     renderClickUpgrades();
                     renderProductionUpgrades();
                     updateUI();
-                    saveGame();
+                    gameStorage.saveGame(getAllGameData());
                 }
             }
         });
-        
-        // Сохранение игры
-        function saveGame() {
-            const gameData = {
-                cookies,
-                cookiesPerClick,
-                clickCount,
-                cookiesPerSecond,
-                prestigePoints,
-                multiplier,
-                prestigeLevel,
-                autoclickers,
-                clickUpgrades,
-                productionUpgrades,
-                achievements,
-                goldenCookiesCaught,
-                prestigeCount,
-                miniGameHighScore,
-                prestigeLevels,
-                playTime,
-                comboCount,
-                comboMultiplier
-            };
-            
-            localStorage.setItem('cookieClickerSave', JSON.stringify(gameData));
-        }
-        
-        // Загрузка игры
-        function loadGame() {
-            const savedGame = localStorage.getItem('cookieClickerSave');
-            
-            if (savedGame) {
-                const gameData = JSON.parse(savedGame);
-                
-                cookies = gameData.cookies || 0;
-                cookiesPerClick = gameData.cookiesPerClick || 1;
-                clickCount = gameData.clickCount || 0;
-                cookiesPerSecond = gameData.cookiesPerSecond || 0;
-                prestigePoints = gameData.prestigePoints || 0;
-                multiplier = gameData.multiplier || 1;
-                prestigeLevel = gameData.prestigeLevel || 0;
-                goldenCookiesCaught = gameData.goldenCookiesCaught || 0;
-                prestigeCount = gameData.prestigeCount || 0;
-                miniGameHighScore = gameData.miniGameHighScore || 0;
-                playTime = gameData.playTime || 0;
-                comboCount = gameData.comboCount || 0;
-                comboMultiplier = gameData.comboMultiplier || 1;
-                
-                if (gameData.autoclickers) {
-                    autoclickers.forEach((autoclicker, index) => {
-                        if (gameData.autoclickers[index]) {
-                            autoclicker.owned = gameData.autoclickers[index].owned || 0;
-                        }
-                    });
-                }
-                
-                if (gameData.clickUpgrades) {
-                    clickUpgrades.forEach((upgrade, index) => {
-                        if (gameData.clickUpgrades[index]) {
-                            upgrade.purchased = gameData.clickUpgrades[index].purchased || false;
-                        }
-                    });
-                }
-                
-                if (gameData.productionUpgrades) {
-                    productionUpgrades.forEach((upgrade, index) => {
-                        if (gameData.productionUpgrades[index]) {
-                            upgrade.purchased = gameData.productionUpgrades[index].purchased || false;
-                        }
-                    });
-                }
-                
-                if (gameData.achievements) {
-                    achievements.forEach((achievement, index) => {
-                        if (gameData.achievements[index]) {
-                            achievement.progress = gameData.achievements[index].progress || 0;
-                            achievement.completed = gameData.achievements[index].completed || false;
-                        }
-                    });
-                }
-                
-                if (gameData.prestigeLevels) {
-                    prestigeLevels.forEach((level, index) => {
-                        if (gameData.prestigeLevels[index]) {
-                            level.unlocked = gameData.prestigeLevels[index].unlocked || false;
-                            level.active = gameData.prestigeLevels[index].active || false;
-                        }
-                    });
-                }
-                
-                // Пересчет значений
-                calculateCPS();
-                
-                // Обновление интерфейса
-                renderAutoclickers();
-                renderClickUpgrades();
-                renderProductionUpgrades();
-                renderPrestigeLevels();
-                renderAchievements();
-                updateUI();
-                
-                showNotification('Игра загружена!');
-            }
-        }
         
         // Запуск игры при загрузке страницы
         window.addEventListener('load', initGame);
